@@ -359,7 +359,7 @@ export function RoundEntry() {
         back={state.editingRoundId ? `/parties/${state.editingRoundId}` : undefined}
       />
 
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         {/* ---------- En-tête : parcours, date, trous, mode ---------- */}
         <Card>
           <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -501,7 +501,8 @@ export function RoundEntry() {
         />
 
         {/* ---------- Barre de résumé + enregistrement (collante) ---------- */}
-        <div className="z-30 md:sticky md:bottom-4">
+        {/* -mb-8 : sous la barre, on garde le même écart (bottom-4) que quand elle flotte, sans espace en trop qui ferait défiler. */}
+        <div className="z-30 md:sticky md:bottom-4 md:-mb-8">
           <div className="card flex flex-wrap items-center gap-x-6 gap-y-3 border-green/30 px-4 py-3 shadow-[0_6px_24px_rgba(20,63,40,0.12)] md:px-5">
             <dl className="flex flex-wrap gap-x-5 gap-y-2" aria-live="polite">
               <SummaryItem label={t.entry.summaryTotal} value={liveTotal ?? '–'} big />
