@@ -27,8 +27,19 @@ npm run build    # version de production dans dist/
 - `src/config.ts` — fenêtre de la carte du bilan, km par trou
 - `src/i18n/fr.ts` — tous les textes de l'interface
 - `src/components/`, `src/pages/` — interface React
-- `public/sw.js` — service worker (cache hors ligne, production seulement)
+- `src/components/UpdateBanner.tsx`, `src/lib/pwa.ts` — service worker, mises à jour, installation
+- `src/components/ErrorBoundary.tsx` — écran d'erreur rassurant
 
 ## Déploiement (GitHub Pages)
 
 `base: './'` + `HashRouter` : le contenu de `dist/` fonctionne tel quel dans n'importe quel sous-dossier.
+
+Le workflow `.github/workflows/deploy.yml` teste, construit et publie `dist/` à chaque push sur `main`
+(Settings → Pages → Source : « GitHub Actions »).
+
+## Application installable (PWA)
+
+- `vite-plugin-pwa` (Workbox, `registerType: 'prompt'`) : tout est mis en cache, l'application fonctionne hors ligne.
+- Nouvelle version : bandeau « Nouvelle version disponible » ; jamais affiché pendant la saisie d'une partie.
+- Icônes : `npm run icons` régénère `public/*.png` et `public/favicon.svg` à partir de `assets/icon-artwork.svg`.
+- Version affichée dans Réglages : champ `version` de `package.json` (augmente-le avant chaque déploiement).

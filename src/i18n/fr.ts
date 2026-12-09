@@ -63,10 +63,16 @@ export const fr = {
     recentTitle: 'Dernières parties',
     seeAll: 'Voir toutes les parties',
     seeStats: 'Voir les statistiques',
-    emptyTitle: 'Bienvenue !',
-    emptyText:
-      'Commence par ajouter tes parcours préférés, puis entre tes cartes de pointage.',
-    emptyAddCourse: 'Ajouter un parcours',
+    firstRunTitle: 'Bienvenue dans ton carnet de golf !',
+    firstRunText: 'Trois petites étapes pour bien commencer.',
+    firstRunProgress: (done: number) => `${done} sur 3 étapes faites`,
+    firstRunSteps: [
+      { title: 'Ajoute ton premier parcours', text: 'Son nom et la normale de chaque trou.', button: 'Ajouter un parcours' },
+      { title: 'Entre ta première partie', text: 'Trou par trou ou seulement le total.', button: 'Nouvelle partie' },
+      { title: 'Découvre tes statistiques', text: 'Moyennes, records et progrès apparaissent dès ta première partie.', button: 'Voir les statistiques' },
+    ],
+    stepDone: 'Fait',
+    stepTodo: 'À faire',
     backupReminderTitle: 'Petite sauvegarde ?',
     backupReminderText: (days: number | null) =>
       days === null
@@ -165,6 +171,31 @@ export const fr = {
     seeCourseStats: 'Voir les statistiques',
   },
 
+  /** Outils de développement : retirés du build de production (import.meta.env.DEV vaut false). */
+  dev: import.meta.env.DEV
+    ? {
+        title: 'Développement',
+        loadDemo: 'Charger des données de démo',
+        loadDemoConfirm: 'Remplacer toutes les données par des données de démonstration ?',
+        demoLoaded: 'Données de démo chargées.',
+      }
+    : { title: '', loadDemo: '', loadDemoConfirm: '', demoLoaded: '' },
+
+  pwa: {
+    updateTitle: 'Nouvelle version disponible',
+    updateText: 'Tes parties sont conservées.',
+    updateButton: 'Mettre à jour',
+    updateLater: 'Plus tard',
+  },
+
+  errorBoundary: {
+    title: 'Oups, quelque chose s’est mal passé',
+    text: 'Tes parties sont en sécurité dans ce navigateur. Recharge la page pour continuer.',
+    reload: 'Recharger',
+    backupHint: 'Si le problème revient, fais une sauvegarde dans Réglages → Sauvegarde, puis recharge.',
+    details: 'Détails techniques',
+  },
+
   badges: {
     title: 'Badges',
     counter: (n: number, total: number) => `${n} / ${total} badges`,
@@ -216,6 +247,7 @@ export const fr = {
     season: 'Saison',
     launch: 'Lancer mon bilan',
     launchHint: 'Ta saison racontée en quelques images',
+    emptyTitle: 'Ton bilan t’attend',
     empty: 'Ton bilan apparaîtra dès que tu auras enregistré une partie.',
     shortNote: 'Moins de 3 parties cette saison : voici une version courte de ton bilan.',
     summaryVolume: 'En volume',
@@ -400,7 +432,8 @@ export const fr = {
   rounds: {
     title: 'Parties',
     subtitle: 'Toutes tes parties enregistrées',
-    empty: 'Aucune partie enregistrée pour le moment.',
+    emptyTitle: 'Aucune partie pour l’instant',
+    empty: 'Entre ta première carte de pointage : elle apparaîtra ici, avec toutes les suivantes.',
     emptyFiltered: 'Aucune partie ne correspond à ces filtres.',
     filterSeason: 'Saison',
     filterCourse: 'Parcours',
@@ -459,11 +492,20 @@ export const fr = {
     storageNotPersisted:
       'Stockage non garanti : le navigateur pourrait effacer les données s’il manque d’espace. Pense à sauvegarder régulièrement.',
     storageUnknown: 'État du stockage inconnu.',
-    devTitle: 'Développement',
-    loadDemo: 'Charger des données de démo',
-    loadDemoConfirm: 'Remplacer toutes les données par des données de démonstration ?',
-    demoLoaded: 'Données de démo chargées.',
     aboutTitle: 'À propos',
+    aboutVersion: 'Version',
+    aboutBuilt: 'Mise à jour du',
+    storageRetry: 'Protéger mes données',
+    storageStandaloneHint: 'Une fois l’application installée, le navigateur accepte généralement de protéger tes données.',
+    installTitle: 'Installer l’application',
+    installDone: 'Application installée ✓',
+    installDoneText: 'Tu utilises Mon golf dans sa propre fenêtre. Elle fonctionne même sans Internet.',
+    installIntro: 'Installe Mon golf sur cet ordinateur : elle aura sa propre icône et s’ouvrira dans sa fenêtre, comme un vrai logiciel.',
+    installButton: 'Installer',
+    installChromeTitle: 'Chrome ou Edge',
+    installChrome: 'Clique sur l’icône d’installation (un petit écran avec une flèche) à droite de la barre d’adresse, puis sur « Installer ».',
+    installSafariTitle: 'Safari sur Mac',
+    installSafari: 'Menu Fichier → Ajouter au Dock, puis « Ajouter ».',
     aboutText: 'Fonctionne sans Internet. Tes données restent sur cet ordinateur.',
   },
 

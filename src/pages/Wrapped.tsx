@@ -90,6 +90,7 @@ export function Wrapped() {
         ) : !wrapped ? (
           <EmptyState
             icon="trophy"
+            title={t.bilan.emptyTitle}
             text={t.bilan.empty}
             action={
               <ButtonLink to="/nouvelle-partie" variant="cta" icon="plus">

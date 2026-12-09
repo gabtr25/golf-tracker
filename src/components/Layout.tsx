@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
 import { Icon, type IconName } from './Icon'
+import { UpdateBanner } from './UpdateBanner'
 import { t } from '../i18n/fr'
 
 interface NavItem {
@@ -59,6 +60,8 @@ export function Layout() {
           <Outlet />
         </div>
       </main>
+
+      <UpdateBanner />
 
       {/* Barre d'onglets — mobile */}
       <nav

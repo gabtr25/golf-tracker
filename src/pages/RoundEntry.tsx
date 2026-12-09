@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { repo, type Course, type DraftState, type Round } from '../data/repository'
 import type { HolesPlayed } from '../data/db'
 import { useRepoQuery } from '../hooks/useRepo'
@@ -83,6 +83,9 @@ function hasContent(s: DraftState): boolean {
 export function RoundEntry() {
   const { id: editId } = useParams()
   const navigate = useNavigate()
+  // ?parcours=<id> : parcours présélectionné (ex. juste après l'avoir créé depuis cet écran).
+  const [params] = useSearchParams()
+  const preselect = params.get('parcours')
   const confirm = useConfirm()
   const toast = useToast()
   const { checkNewBadges } = useBadges()
@@ -105,7 +108,7 @@ export function RoundEntry() {
   const dirty = useRef(false)
 
   /* ---------- Initialisation (brouillon, partie à modifier, ou nouvelle) ---------- */
-  const initKey = editId ?? 'new'
+  const initKey = editId ?? `new:${preselect ?? ''}`
   useEffect(() => {
     if (!base || initFor === initKey) return
     let alive = true
@@ -123,7 +126,10 @@ export function RoundEntry() {
       } else {
         const active = base.courses.filter((c) => !c.archived)
         const recent = coursesByRecentUse(base.rounds)
-        const course = recent.map((id) => active.find((c) => c.id === id)).find(Boolean) ?? active[0]
+        const course =
+          active.find((c) => c.id === preselect) ??
+          recent.map((id) => active.find((c) => c.id === id)).find(Boolean) ??
+          active[0]
         if (course) next = blankState(course)
       }
       if (!alive) return
@@ -134,7 +140,7 @@ export function RoundEntry() {
     return () => {
       alive = false
     }
-  }, [base, editId, initKey, initFor])
+  }, [base, editId, initKey, initFor, preselect])
 
   /* ---------- Sauvegarde automatique du brouillon ---------- */
   useEffect(() => {
@@ -177,7 +183,7 @@ export function RoundEntry() {
           icon="flag"
           text={t.entry.noCourses}
           action={
-            <ButtonLink to="/parcours/nouveau" variant="cta" icon="plus">
+            <ButtonLink to="/parcours/nouveau?retour=partie" variant="cta" icon="plus">
               {t.entry.addCourseFirst}
             </ButtonLink>
           }

@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { repo } from '../data/repository'
 import { useRepoQuery } from '../hooks/useRepo'
-import { Button, ButtonLink, EmptyState, Stat } from '../components/ui'
+import { Button, ButtonLink, Stat } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { RoundsTable } from '../components/RoundsTable'
 import { useConfirm } from '../components/feedback'
@@ -133,17 +133,8 @@ export function Home() {
         </section>
       )}
 
-      {courses.length === 0 ? (
-        <EmptyState
-          icon="flag"
-          title={t.home.emptyTitle}
-          text={t.home.emptyText}
-          action={
-            <ButtonLink to="/parcours/nouveau" variant="primary" icon="plus">
-              {t.home.emptyAddCourse}
-            </ButtonLink>
-          }
-        />
+      {courses.length === 0 || rounds.length === 0 ? (
+        <FirstRunChecklist courses={courses.length} rounds={rounds.length} />
       ) : (
         <>
           <section>
@@ -197,5 +188,64 @@ export function Home() {
         </>
       )}
     </div>
+  )
+}
+
+/** Premier lancement : 3 étapes qui se cochent toutes seules selon les données. */
+function FirstRunChecklist({ courses, rounds }: { courses: number; rounds: number }) {
+  const done = [courses > 0, rounds > 0, rounds > 0]
+  const links = ['/parcours/nouveau', '/nouvelle-partie', '/statistiques']
+  const next = done.indexOf(false)
+  const doneCount = done.filter(Boolean).length
+  return (
+    <section className="card p-6 md:p-8" aria-labelledby="first-run-title">
+      <div className="mb-6 flex items-start gap-4">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-yellow text-green-dark">
+          <Icon name="flag" size={28} />
+        </span>
+        <div>
+          <h2 id="first-run-title" className="text-[1.7rem] leading-tight font-bold">
+            {t.home.firstRunTitle}
+          </h2>
+          <p className="text-ink-2">
+            {t.home.firstRunText} · {t.home.firstRunProgress(doneCount)}
+          </p>
+        </div>
+      </div>
+      <ol className="flex flex-col gap-3">
+        {t.home.firstRunSteps.map((step, i) => {
+          const isDone = done[i]
+          const isNext = i === next
+          return (
+            <li
+              key={step.title}
+              className={`flex flex-wrap items-center gap-4 rounded-2xl border p-4 ${
+                isNext ? 'border-green bg-green-soft' : 'border-line'
+              }`}
+            >
+              <span
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-display text-lg font-bold ${
+                  isDone ? 'bg-green text-white' : isNext ? 'bg-yellow text-green-dark' : 'bg-page text-ink-2'
+                }`}
+              >
+                {isDone ? <Icon name="check" size={22} /> : i + 1}
+                <span className="sr-only">{isDone ? t.home.stepDone : t.home.stepTodo}</span>
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className={`text-lg font-bold ${isDone ? 'text-ink-2 line-through decoration-2' : ''}`}>
+                  {i + 1}. {step.title}
+                </p>
+                <p className="text-ink-2">{step.text}</p>
+              </div>
+              {isNext && (
+                <ButtonLink to={links[i]} variant={i === 0 ? 'primary' : 'cta'} icon={i === 2 ? 'stats' : 'plus'}>
+                  {step.button}
+                </ButtonLink>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
   )
 }

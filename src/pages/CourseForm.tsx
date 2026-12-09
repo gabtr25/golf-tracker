@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { repo } from '../data/repository'
 import type { HoleCount } from '../data/db'
 import { useRepoQuery } from '../hooks/useRepo'
@@ -55,6 +55,9 @@ function ParStepper({
 export function CourseForm() {
   const { id } = useParams()
   const navigate = useNavigate()
+  // ?retour=partie : créé depuis « Nouvelle partie » → on y retourne avec ce parcours choisi.
+  const [params] = useSearchParams()
+  const fromEntry = params.get('retour') === 'partie'
   const confirm = useConfirm()
   const toast = useToast()
   const isNew = !id
@@ -96,7 +99,7 @@ export function CourseForm() {
       setError(t.courses.nameRequired)
       return
     }
-    await repo.saveCourse({
+    const saved = await repo.saveCourse({
       id: existing?.id,
       name: name.trim(),
       holeCount,
@@ -104,7 +107,7 @@ export function CourseForm() {
       notes: notes.trim() || undefined,
     })
     toast(t.courses.saved)
-    navigate('/parcours')
+    navigate(fromEntry ? `/nouvelle-partie?parcours=${saved.id}` : '/parcours', fromEntry ? { replace: true } : undefined)
   }
 
   const onArchive = async () => {
@@ -134,7 +137,7 @@ export function CourseForm() {
 
   return (
     <>
-      <PageHeader title={isNew ? t.courses.newTitle : t.courses.editTitle} back="/parcours" />
+      <PageHeader title={isNew ? t.courses.newTitle : t.courses.editTitle} back={fromEntry ? '/nouvelle-partie' : '/parcours'} />
 
       <form onSubmit={onSubmit} className="flex flex-col gap-5">
         <Card>

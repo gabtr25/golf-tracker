@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { repo } from '../data/repository'
 import { validateBackup } from '../data/backup'
 import { useRepoQuery } from '../hooks/useRepo'
@@ -7,6 +7,8 @@ import { Icon } from '../components/Icon'
 import { useConfirm, useToast } from '../components/feedback'
 import { useBadges } from '../components/BadgeCelebration'
 import { formatDate, todayIso } from '../lib/format'
+import { initPersistentStorage } from '../lib/storage'
+import { canPromptInstall, isStandalone, onInstallAvailabilityChange, promptInstall } from '../lib/pwa'
 import { t } from '../i18n/fr'
 
 export function Settings() {
@@ -66,12 +68,12 @@ export function Settings() {
   }
 
   const onLoadDemo = async () => {
-    const ok = await confirm({ title: t.settings.loadDemoConfirm, confirmLabel: t.settings.loadDemo, danger: true })
+    const ok = await confirm({ title: t.dev.loadDemoConfirm, confirmLabel: t.dev.loadDemo, danger: true })
     if (!ok) return
     const { buildDemoData } = await import('../data/demo')
     await repo.replaceAll(buildDemoData())
     await syncSilently()
-    toast(t.settings.demoLoaded)
+    toast(t.dev.demoLoaded)
   }
 
   const persisted = meta?.persisted
@@ -133,21 +135,95 @@ export function Settings() {
                 ? t.settings.storageNotPersisted
                 : t.settings.storageUnknown}
           </p>
-          <p className="mt-3 text-ink-2">{t.settings.aboutText}</p>
+          {persisted !== true && (
+            <>
+              {!isStandalone() && <p className="mt-3 text-ink-2">{t.settings.storageStandaloneHint}</p>}
+              <Button variant="secondary" icon="shield" className="mt-4" onClick={() => void initPersistentStorage()}>
+                {t.settings.storageRetry}
+              </Button>
+            </>
+          )}
+        </Card>
+
+        <InstallCard />
+
+        <Card>
+          <h2 className="mb-2 flex items-center gap-2 text-xl font-bold">
+            <Icon name="info" className="text-green" />
+            {t.settings.aboutTitle}
+          </h2>
+          <p className="text-ink-2">{t.settings.aboutText}</p>
+          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            <dt className="font-semibold">{t.settings.aboutVersion}</dt>
+            <dd>{__APP_VERSION__}</dd>
+            <dt className="font-semibold">{t.settings.aboutBuilt}</dt>
+            <dd>{formatDate(__BUILD_DATE__)}</dd>
+          </dl>
         </Card>
 
         {import.meta.env.DEV && (
           <Card className="border-dashed">
             <h2 className="mb-2 flex items-center gap-2 text-xl font-bold">
               <Icon name="sparkle" className="text-green" />
-              {t.settings.devTitle}
+              {t.dev.title}
             </h2>
             <Button variant="secondary" icon="sparkle" onClick={onLoadDemo}>
-              {t.settings.loadDemo}
+              {t.dev.loadDemo}
             </Button>
           </Card>
         )}
       </div>
     </>
+  )
+}
+
+/** Aide à l'installation : déjà installée, vrai bouton (Chrome/Edge) ou instructions. */
+function InstallCard() {
+  const [standalone, setStandalone] = useState(isStandalone)
+  const [canInstall, setCanInstall] = useState(canPromptInstall)
+
+  useEffect(() => {
+    const m = window.matchMedia?.('(display-mode: standalone)')
+    const onMode = () => setStandalone(isStandalone())
+    m?.addEventListener('change', onMode)
+    const off = onInstallAvailabilityChange(() => setCanInstall(canPromptInstall()))
+    return () => {
+      m?.removeEventListener('change', onMode)
+      off()
+    }
+  }, [])
+
+  return (
+    <Card>
+      <h2 className="mb-2 flex items-center gap-2 text-xl font-bold">
+        <Icon name="download" className="text-green" />
+        {t.settings.installTitle}
+      </h2>
+      {standalone ? (
+        <>
+          <p className="font-semibold text-green">{t.settings.installDone}</p>
+          <p className="mt-1 text-ink-2">{t.settings.installDoneText}</p>
+        </>
+      ) : (
+        <>
+          <p className="text-ink-2">{t.settings.installIntro}</p>
+          {canInstall && (
+            <Button variant="primary" size="lg" icon="download" className="mt-4" onClick={() => void promptInstall()}>
+              {t.settings.installButton}
+            </Button>
+          )}
+          <dl className="mt-4 flex flex-col gap-3">
+            <div>
+              <dt className="font-semibold">{t.settings.installChromeTitle}</dt>
+              <dd className="text-ink-2">{t.settings.installChrome}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold">{t.settings.installSafariTitle}</dt>
+              <dd className="text-ink-2">{t.settings.installSafari}</dd>
+            </div>
+          </dl>
+        </>
+      )}
+    </Card>
   )
 }

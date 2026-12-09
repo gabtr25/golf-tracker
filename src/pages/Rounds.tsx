@@ -43,7 +43,16 @@ export function Rounds() {
       />
 
       {data.rounds.length === 0 ? (
-        <EmptyState icon="rounds" text={t.rounds.empty} />
+        <EmptyState
+          icon="rounds"
+          title={t.rounds.emptyTitle}
+          text={t.rounds.empty}
+          action={
+            <ButtonLink to="/nouvelle-partie" variant="cta" icon="plus">
+              {t.home.newRound}
+            </ButtonLink>
+          }
+        />
       ) : (
         <>
           <div className="mb-4 flex flex-wrap items-end gap-4">

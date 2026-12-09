@@ -2,19 +2,18 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { initPersistentStorage } from './lib/storage'
+import { cleanupLegacyServiceWorker } from './lib/pwa'
 
 void initPersistentStorage()
-
-// Hors ligne : petit service worker qui garde l'application en cache (production seulement).
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {})
-  })
-}
+// Le service worker (vite-plugin-pwa) est inscrit par <UpdateBanner /> ; ici on nettoie l'ancien cache écrit à la main.
+void cleanupLegacyServiceWorker()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

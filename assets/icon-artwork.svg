@@ -1,0 +1,8 @@
+<!-- Motif de l'icône (sans fond), viewBox 512. Utilisé par scripts/generate-icons.mjs -->
+<g>
+  <ellipse cx="256" cy="372" rx="176" ry="58" fill="#3C8A5C"/>
+  <ellipse cx="256" cy="372" rx="176" ry="58" fill="none" stroke="#5FA97B" stroke-width="6"/>
+  <ellipse cx="270" cy="378" rx="38" ry="13" fill="#0F2F1E"/>
+  <line x1="270" y1="376" x2="270" y2="104" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <path d="M279 100 L410 152 L279 204 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+</g>
