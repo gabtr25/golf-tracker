@@ -23,11 +23,12 @@ export function Home() {
     draft: await r.getDraft(),
     lastBackupAt: await r.getMeta<string>('lastBackupAt'),
     dismissedSeason: await r.getMeta<number>('wrappedDismissedSeason'),
+    coursesReviewed: !!(await r.getMeta<boolean>('coursesReviewed')),
   }))
 
   if (!data) return <p className="text-ink-2">{t.common.loading}</p>
 
-  const { rounds, courses, draft, lastBackupAt, dismissedSeason } = data
+  const { rounds, courses, draft, lastBackupAt, dismissedSeason, coursesReviewed } = data
   const wrappedYear = wrappedCardSeason(rounds, new Date(), dismissedSeason)
   const badgesUnlocked = evaluateBadges(rounds, courses).filter((b) => b.unlocked).length
   // Saison affichée : l'année en cours, ou la plus récente qui contient des parties.
@@ -134,7 +135,7 @@ export function Home() {
       )}
 
       {courses.length === 0 || rounds.length === 0 ? (
-        <FirstRunChecklist courses={courses.length} rounds={rounds.length} />
+        <FirstRunChecklist reviewed={coursesReviewed} courses={courses.filter((c) => !c.archived).length} rounds={rounds.length} />
       ) : (
         <>
           <section>
@@ -192,9 +193,10 @@ export function Home() {
 }
 
 /** Premier lancement : 3 étapes qui se cochent toutes seules selon les données. */
-function FirstRunChecklist({ courses, rounds }: { courses: number; rounds: number }) {
-  const done = [courses > 0, rounds > 0, rounds > 0]
-  const links = ['/parcours/nouveau', '/nouvelle-partie', '/statistiques']
+function FirstRunChecklist({ reviewed, courses, rounds }: { reviewed: boolean; courses: number; rounds: number }) {
+  // Étape 1 : cochée dès qu'elle a ouvert Parcours (ou modifié un parcours) — drapeau `coursesReviewed`.
+  const done = [reviewed, rounds > 0, rounds > 0]
+  const links = ['/parcours', '/nouvelle-partie', '/statistiques']
   const next = done.indexOf(false)
   const doneCount = done.filter(Boolean).length
   return (
@@ -237,8 +239,13 @@ function FirstRunChecklist({ courses, rounds }: { courses: number; rounds: numbe
                 </p>
                 <p className="text-ink-2">{step.text}</p>
               </div>
-              {isNext && (
-                <ButtonLink to={links[i]} variant={i === 0 ? 'primary' : 'cta'} icon={i === 2 ? 'stats' : 'plus'}>
+              {/* Bouton sur l'étape suivante ; « Nouvelle partie » reste accessible dès qu'un parcours existe. */}
+              {(isNext || (i === 1 && !isDone && courses > 0)) && (
+                <ButtonLink
+                  to={links[i]}
+                  variant={i === 0 ? 'primary' : 'cta'}
+                  icon={i === 0 ? 'flag' : i === 2 ? 'stats' : 'plus'}
+                >
                   {step.button}
                 </ButtonLink>
               )}

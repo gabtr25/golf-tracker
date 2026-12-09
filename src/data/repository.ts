@@ -1,3 +1,4 @@
+import { PRESET_COURSES } from './presetCourses'
 import { GolfDB, type Course, type DraftState, type Round } from './db'
 import { BACKUP_APP_ID, BACKUP_VERSION, type BackupFile } from './backup'
 
@@ -9,7 +10,14 @@ export type CourseInput = Omit<Course, 'id' | 'createdAt' | 'archived'> &
 export type RoundInput = Omit<Round, 'id' | 'createdAt' | 'updatedAt'> &
   Partial<Pick<Round, 'id' | 'createdAt'>>
 
-export type MetaKey = 'persistGranted' | 'lastBackupAt' | 'seenBadges' | 'wrappedDismissedSeason'
+export type MetaKey =
+  | 'persistGranted'
+  | 'lastBackupAt'
+  | 'seenBadges'
+  | 'wrappedDismissedSeason'
+  | 'presetCoursesSeeded'
+  /** Elle a ouvert la page Parcours (ou modifié un parcours) : étape 1 du premier lancement. */
+  | 'coursesReviewed'
 
 /**
  * Point d'accès unique aux données. Les composants ne parlent qu'à cette
@@ -40,6 +48,14 @@ export interface Repository {
   // Méta / réglages (table clé-valeur)
   getMeta<T = unknown>(key: MetaKey): Promise<T | undefined>
   setMeta(key: MetaKey, value: unknown): Promise<void>
+
+  // Parcours préchargés
+  /**
+   * Au premier lancement (aucun parcours, aucune partie) : ajoute les parcours de la région.
+   * Ne s'exécute qu'une fois dans la vie de l'application (drapeau `presetCoursesSeeded`),
+   * même si les données existaient déjà. Renvoie le nombre de parcours ajoutés.
+   */
+  seedPresetCourses(): Promise<number>
 
   // Badges déjà vus (les badges eux-mêmes sont calculés, jamais stockés)
   /** null = jamais initialisé (premier lancement). */
@@ -190,6 +206,26 @@ export class DexieRepository implements Repository {
   async setMeta(key: string, value: unknown) {
     await this.db.meta.put({ key, value })
     this.emit()
+  }
+
+  /* Parcours préchargés */
+  async seedPresetCourses() {
+    // Une seule transaction : deux appels simultanés (StrictMode) sont mis en file par IndexedDB,
+    // le second voit le drapeau déjà posé. Les identifiants fixes empêchent aussi tout doublon.
+    const added = await this.db.transaction('rw', this.db.courses, this.db.rounds, this.db.meta, async () => {
+      if ((await this.db.meta.get('presetCoursesSeeded'))?.value) return 0
+      const empty = (await this.db.courses.count()) === 0 && (await this.db.rounds.count()) === 0
+      let n = 0
+      if (empty) {
+        const createdAt = nowIso()
+        await this.db.courses.bulkPut(PRESET_COURSES.map((c) => ({ ...c, createdAt, archived: false })))
+        n = PRESET_COURSES.length
+      }
+      await this.db.meta.put({ key: 'presetCoursesSeeded', value: true })
+      return n
+    })
+    if (added) this.emit()
+    return added
   }
 
   /* Badges vus */

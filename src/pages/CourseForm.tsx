@@ -6,6 +6,7 @@ import { useRepoQuery } from '../hooks/useRepo'
 import { Button, Card, PageHeader, Segmented } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useConfirm, useToast } from '../components/feedback'
+import { CourseNote } from './Courses'
 import { t } from '../i18n/fr'
 
 const MIN_PAR = 3
@@ -107,12 +108,14 @@ export function CourseForm() {
       notes: notes.trim() || undefined,
     })
     toast(t.courses.saved)
+    void repo.setMeta('coursesReviewed', true)
     navigate(fromEntry ? `/nouvelle-partie?parcours=${saved.id}` : '/parcours', fromEntry ? { replace: true } : undefined)
   }
 
   const onArchive = async () => {
     if (!existing) return
     await repo.setCourseArchived(existing.id, !existing.archived)
+    void repo.setMeta('coursesReviewed', true)
     navigate('/parcours')
   }
 
@@ -138,6 +141,12 @@ export function CourseForm() {
   return (
     <>
       <PageHeader title={isNew ? t.courses.newTitle : t.courses.editTitle} back={fromEntry ? '/nouvelle-partie' : '/parcours'} />
+
+      {existing?.notes && (
+        <div className="card mb-5 border-green/30 bg-green-soft px-5 py-3" role="note">
+          <CourseNote text={existing.notes} className="text-[0.98rem] text-ink" />
+        </div>
+      )}
 
       <form onSubmit={onSubmit} className="flex flex-col gap-5">
         <Card>

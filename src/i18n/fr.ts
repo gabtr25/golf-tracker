@@ -4,7 +4,7 @@
  */
 export const fr = {
   app: {
-    name: 'Mon carnet de golf',
+    name: 'Mon golf',
     tagline: 'Mes parties, saison après saison',
   },
 
@@ -67,7 +67,7 @@ export const fr = {
     firstRunText: 'Trois petites étapes pour bien commencer.',
     firstRunProgress: (done: number) => `${done} sur 3 étapes faites`,
     firstRunSteps: [
-      { title: 'Ajoute ton premier parcours', text: 'Son nom et la normale de chaque trou.', button: 'Ajouter un parcours' },
+      { title: 'Vérifie tes parcours', text: 'Les parcours de la région sont déjà là. Archive ceux où tu ne joues pas, ajoute le tien s’il manque.', button: 'Voir les parcours' },
       { title: 'Entre ta première partie', text: 'Trou par trou ou seulement le total.', button: 'Nouvelle partie' },
       { title: 'Découvre tes statistiques', text: 'Moyennes, records et progrès apparaissent dès ta première partie.', button: 'Voir les statistiques' },
     ],

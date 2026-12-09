@@ -26,3 +26,8 @@ dist-ssr
 # Tests / coverage
 coverage
 *.tsbuildinfo
+
+# Réglages locaux de Claude Code
+.claude/
+.env
+.env.*

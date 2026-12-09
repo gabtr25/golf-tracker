@@ -1,12 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useRepoQuery } from '../hooks/useRepo'
+import { repo } from '../data/repository'
 import { Badge, ButtonLink, EmptyState, PageHeader, Toggle } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { t } from '../i18n/fr'
 
 export function Courses() {
   const [showArchived, setShowArchived] = useState(false)
+  // Étape 1 du premier lancement : « Vérifie tes parcours » se coche à la première visite.
+  useEffect(() => {
+    void repo.getMeta('coursesReviewed').then((v) => {
+      if (!v) void repo.setMeta('coursesReviewed', true)
+    })
+  }, [])
   const data = useRepoQuery(async (r) => ({
     courses: await r.listCourses({ includeArchived: true }),
     counts: await r.countRoundsByCourse(),
@@ -59,6 +66,7 @@ export function Courses() {
                       <h2 className="text-xl leading-snug font-bold">{c.name}</h2>
                       <Icon name="edit" size={20} className="mt-1 shrink-0 text-ink-2" />
                     </div>
+                    {c.notes && <CourseNote text={c.notes} className="mt-2" />}
                     <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
                       <Badge tone="green">{t.common.holes(c.holeCount)}</Badge>
                       <Badge>{t.courses.totalPar(par)}</Badge>
@@ -84,5 +92,15 @@ export function Courses() {
         </>
       )}
     </>
+  )
+}
+
+/** Petite ligne d'information (note d'un parcours). */
+export function CourseNote({ text, className = '' }: { text: string; className?: string }) {
+  return (
+    <p className={`flex items-start gap-1.5 text-sm text-ink-2 ${className}`}>
+      <Icon name="info" size={16} className="mt-0.5 shrink-0 text-green" />
+      <span>{text}</span>
+    </p>
   )
 }
