@@ -6,15 +6,16 @@ export interface PresetCourse {
   /** Identifiant stable : un ensemencement répété ne peut jamais créer de doublon. */
   id: string
   name: string
-  holeCount: 18
+  holeCount: 9 | 18
   pars: number[]
   notes?: string
 }
 
+/** holeCount déduit de la longueur des normales (9 ou 18). */
 const p = (id: string, name: string, pars: number[], notes?: string): PresetCourse => ({
   id: `preset-${id}`,
   name,
-  holeCount: 18,
+  holeCount: pars.length === 9 ? 9 : 18,
   pars,
   ...(notes ? { notes } : {}),
 })
@@ -24,18 +25,19 @@ const plusOne = (par: number) =>
 
 export const PRESET_COURSES: PresetCourse[] = [
   p('cap-rouge', 'Golf Cap-Rouge', [4, 5, 3, 4, 4, 4, 3, 5, 4, 4, 5, 4, 3, 4, 4, 4, 3, 5]),
-  p('albatros', "Golf Albatros (L'Ancienne-Lorette)", [4, 5, 4, 3, 5, 4, 3, 4, 3, 5, 3, 3, 4, 3, 3, 3, 4, 4]),
+  p('albatros', "Golf Albatros (L'Ancienne-Lorette)", [4, 5, 4, 3, 5, 5, 3, 4, 3, 5, 3, 3, 4, 3, 3, 3, 5, 4]),
   p('lorette', 'Club de golf de Lorette', [5, 4, 4, 3, 5, 4, 3, 4, 4, 5, 3, 4, 4, 5, 3, 4, 3, 5]),
-  p('portneuf-blanc-bleu', 'Le Grand Portneuf – Blanc-Bleu', [3, 4, 5, 3, 5, 3, 4, 4, 5, 5, 3, 4, 4, 4, 5, 3, 4, 4], '9 trous côté Blanc ? Choisis ce parcours et « aller ».'),
-  p('portneuf-bleu-vert', 'Le Grand Portneuf – Bleu-Vert', [5, 3, 4, 4, 4, 5, 3, 4, 4, 4, 4, 3, 4, 5, 5, 4, 3, 4], '9 trous côté Bleu ? Choisis ce parcours et « aller ».'),
-  p('portneuf-vert-blanc', 'Le Grand Portneuf – Vert-Blanc', [4, 4, 3, 4, 5, 5, 4, 3, 4, 3, 4, 5, 3, 5, 3, 4, 4, 5], '9 trous côté Vert ? Choisis ce parcours et « aller ».'),
+  // Le Grand Portneuf : trois boucles de 9 trous (identifiants distincts des anciennes combinaisons de 18).
+  p('portneuf-bleu-9', 'Le Grand Portneuf – Bleu', [5, 3, 4, 4, 4, 5, 3, 4, 4]),
+  p('portneuf-vert-9', 'Le Grand Portneuf – Vert', [4, 4, 3, 4, 5, 5, 4, 3, 4]),
+  p('portneuf-blanc-9', 'Le Grand Portneuf – Blanc', [3, 4, 5, 4, 3, 4, 4, 5, 4]),
   p('montmorency', 'Golf Le Montmorency', [4, 4, 3, 5, 5, 3, 4, 4, 3, 4, 3, 5, 4, 5, 3, 4, 4, 4], plusOne(72)),
   p('sainte-marie', 'Golf Sainte-Marie', [4, 4, 3, 5, 4, 5, 4, 3, 4, 4, 3, 5, 4, 4, 3, 4, 4, 5]),
   p('st-georges', 'Golf St-Georges', [4, 3, 4, 5, 4, 3, 4, 4, 5, 5, 4, 5, 3, 4, 3, 5, 3, 4]),
   p('levis', 'Golf de Lévis', [4, 3, 4, 5, 3, 5, 4, 3, 5, 5, 3, 4, 4, 5, 4, 4, 3, 4], 'Des tertres femmes (jaunes, rouges), la normale est de 73 : un trou passe à normale +1. Vérifie ta carte.'),
   p('la-faune', 'Golf de la Faune', [4, 5, 4, 4, 3, 4, 3, 5, 4, 4, 3, 5, 5, 3, 4, 5, 3, 4], "Parcours modifié en 2026 : vérifie l'ordre des trous sur ta carte."),
-  p('stoneham-ouest', 'Golf Stoneham – Ouest', [4, 3, 5, 3, 4, 4, 4, 4, 5, 3, 4, 4, 3, 4, 4, 5, 5, 4]),
-  p('stoneham-est', 'Golf Stoneham – Est', [4, 4, 5, 3, 4, 4, 4, 4, 3, 4, 4, 4, 4, 3, 4, 3, 4, 5], plusOne(71)),
+  p('stoneham-ouest', 'Golf Stoneham – Ouest', [5, 4, 4, 3, 5, 3, 4, 4, 4, 4, 5, 3, 4, 4, 3, 4, 4, 5]),
+  p('stoneham-est', 'Golf Stoneham – Est', [4, 4, 5, 3, 4, 4, 4, 4, 3, 4, 4, 5, 4, 3, 4, 3, 4, 5]),
   p('mont-tourbillon', 'Golf Mont-Tourbillon', [4, 4, 3, 5, 4, 3, 5, 4, 3, 3, 5, 3, 5, 4, 3, 4, 4, 4]),
   p('lac-st-joseph', 'Golf Lac St-Joseph', [4, 4, 5, 4, 3, 4, 4, 3, 5, 4, 4, 4, 4, 3, 5, 3, 4, 5]),
   p('auberiviere', "Golf de l'Auberivière", [4, 4, 5, 3, 5, 4, 5, 3, 4, 4, 4, 4, 3, 4, 3, 4, 4, 5]),
