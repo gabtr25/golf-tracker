@@ -1,0 +1,140 @@
+import { Link } from 'react-router'
+import { repo } from '../data/repository'
+import { useRepoQuery } from '../hooks/useRepo'
+import { Button, ButtonLink, EmptyState, Stat } from '../components/ui'
+import { Icon } from '../components/Icon'
+import { RoundsTable } from '../components/RoundsTable'
+import { useConfirm } from '../components/feedback'
+import { seasonKpis, seasons } from '../lib/stats'
+import { daysBetween, formatAverage, formatDate, formatLongDate, greeting } from '../lib/format'
+import { holesEntered } from '../lib/scoring'
+import { t } from '../i18n/fr'
+
+const BACKUP_REMINDER_DAYS = 30
+
+export function Home() {
+  const confirm = useConfirm()
+  const data = useRepoQuery(async (r) => ({
+    rounds: await r.listRounds(),
+    courses: await r.listCourses({ includeArchived: true }),
+    draft: await r.getDraft(),
+    lastBackupAt: await r.getMeta<string>('lastBackupAt'),
+  }))
+
+  if (!data) return <p className="text-ink-2">{t.common.loading}</p>
+
+  const { rounds, courses, draft, lastBackupAt } = data
+  // Saison affichée : l'année en cours, ou la plus récente qui contient des parties.
+  const currentYear = new Date().getFullYear()
+  const year = rounds.some((r) => r.date.startsWith(String(currentYear)))
+    ? currentYear
+    : (seasons(rounds)[0] ?? currentYear)
+  const kpi = seasonKpis(rounds, year)
+
+  const daysSinceBackup = lastBackupAt ? daysBetween(lastBackupAt) : null
+  const showBackupReminder =
+    rounds.length > 0 && (daysSinceBackup === null || daysSinceBackup > BACKUP_REMINDER_DAYS)
+
+  const draftCourse = draft ? courses.find((c) => c.id === draft.courseId) : undefined
+  const draftLink = draft?.editingRoundId ? `/parties/${draft.editingRoundId}/modifier` : '/nouvelle-partie'
+
+  const discardDraft = async () => {
+    const ok = await confirm({ title: t.home.discardDraftConfirm, confirmLabel: t.home.discardDraft, danger: true })
+    if (ok) await repo.clearDraft()
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-center justify-between gap-5">
+        <div>
+          <p className="font-semibold text-ink-2">{formatLongDate()}</p>
+          <h1 className="text-[2.3rem] leading-tight font-bold md:text-[2.7rem]">{greeting()} !</h1>
+        </div>
+        <Link
+          to="/nouvelle-partie"
+          className="inline-flex min-h-16 items-center gap-3 rounded-2xl border border-yellow-dark/40 bg-yellow px-7 py-3 text-ink transition-colors hover:bg-yellow-dark"
+        >
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink/10">
+            <Icon name="plus" size={26} />
+          </span>
+          <span className="text-left">
+            <span className="font-display block text-[1.4rem] leading-tight font-bold">{t.home.newRound}</span>
+            <span className="text-[0.9rem] font-medium">{t.home.newRoundHint}</span>
+          </span>
+        </Link>
+      </header>
+
+      {showBackupReminder && (
+        <div className="card flex flex-wrap items-center gap-4 border-bogey/50 bg-bogey-bg/60 p-5" role="note">
+          <Icon name="shield" size={28} className="shrink-0 text-[#7a5408]" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-bold">{t.home.backupReminderTitle}</h2>
+            <p className="text-ink-2">{t.home.backupReminderText(daysSinceBackup)}</p>
+          </div>
+          <ButtonLink to="/reglages" variant="secondary" icon="download">
+            {t.home.backupReminderButton}
+          </ButtonLink>
+        </div>
+      )}
+
+      {draft && (
+        <div className="card flex flex-wrap items-center gap-4 border-green/40 bg-green-soft p-5">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-green text-white">
+            <Icon name="edit" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-bold">{t.home.resumeTitle}</h2>
+            <p className="text-ink-2">
+              {t.home.resumeText(draftCourse?.name ?? '—', formatDate(draft.date))}
+              {draft.entryMode === 'holes' &&
+                ` · ${t.entry.summaryEnteredValue(holesEntered(draft.scores), draft.scores.length)}`}
+            </p>
+          </div>
+          <Button variant="ghost" onClick={discardDraft}>
+            {t.home.discardDraft}
+          </Button>
+          <ButtonLink to={draftLink} variant="primary" icon="play">
+            {t.home.resumeButton}
+          </ButtonLink>
+        </div>
+      )}
+
+      {courses.length === 0 ? (
+        <EmptyState
+          icon="flag"
+          title={t.home.emptyTitle}
+          text={t.home.emptyText}
+          action={
+            <ButtonLink to="/parcours/nouveau" variant="primary" icon="plus">
+              {t.home.emptyAddCourse}
+            </ButtonLink>
+          }
+        />
+      ) : (
+        <>
+          <section>
+            <h2 className="mb-3 text-2xl font-bold">{t.home.seasonTitle(year)}</h2>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Stat label={t.home.kpiRounds} value={kpi.rounds} />
+              <Stat label={t.home.kpiAverage} value={formatAverage(kpi.average)} />
+              <Stat label={t.home.kpiBest} value={kpi.best ?? t.home.kpiNone} />
+            </div>
+          </section>
+
+          {rounds.length > 0 && (
+            <section>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-2xl font-bold">{t.home.recentTitle}</h2>
+                <Link to="/parties" className="inline-flex min-h-11 items-center gap-1 font-semibold text-green hover:underline">
+                  {t.home.seeAll}
+                  <Icon name="chevronRight" size={20} />
+                </Link>
+              </div>
+              <RoundsTable rounds={rounds.slice(0, 5)} />
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  )
+}

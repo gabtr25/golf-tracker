@@ -1,0 +1,110 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+
+  --color-page: #f4f6f1;
+  --color-ink: #17251c;
+  --color-ink-2: #4a5a4f;
+  --color-line: #d5ded7;
+  --color-green: #1e5b3a;
+  --color-green-dark: #143f28;
+  --color-green-soft: #e3eee6;
+  --color-yellow: #f2c14e;
+  --color-yellow-dark: #e5ae2c;
+  --color-on-green: #cfe3d5;
+
+  --color-birdie: #2f6fd1;
+  --color-birdie-bg: #dce9fb;
+  --color-birdie-ink: #1d4e9e;
+  --color-par: #1e5b3a;
+  --color-bogey: #e0a82e;
+  --color-bogey-bg: #fbf0d4;
+  --color-double: #8a3f07;
+  --color-double-bg: #fbe7d6;
+  --color-over: #b4540a;
+  --color-danger: #a8321f;
+  --color-danger-bg: #fbe4df;
+
+  --radius-card: 18px;
+}
+
+html {
+  font-size: 17.5px;
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Focus clairement visible pour la navigation au clavier */
+:focus-visible {
+  outline: 3px solid var(--color-yellow);
+  outline-offset: 2px;
+}
+
+/* Champs numériques sans flèches natives */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+@layer components {
+  .card {
+    @apply rounded-[18px] border border-line bg-white;
+  }
+  .field-label {
+    @apply mb-1.5 block text-[0.95rem] font-semibold text-ink;
+  }
+  .input {
+    @apply min-h-11 w-full rounded-xl border border-line bg-white px-3.5 py-2 text-ink placeholder:text-ink-2/70 focus:border-green focus:outline-none focus-visible:outline-3 focus-visible:outline-yellow;
+  }
+}
+
+/* Cellules de la carte : couleur discrète selon le résultat */
+.cell-eagle,
+.cell-birdie {
+  background: var(--color-birdie-bg);
+  color: var(--color-birdie-ink);
+  border-color: var(--color-birdie) !important;
+}
+.cell-par {
+  background: var(--color-green-soft);
+  color: var(--color-par);
+  border-color: var(--color-par) !important;
+}
+.cell-bogey {
+  background: var(--color-bogey-bg);
+  color: #7a5408;
+  border-color: var(--color-bogey) !important;
+}
+.cell-double {
+  background: var(--color-double-bg);
+  color: var(--color-double);
+  border-color: var(--color-double) !important;
+}
+
+@media print {
+  aside,
+  nav {
+    display: none !important;
+  }
+}
