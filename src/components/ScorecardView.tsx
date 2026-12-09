@@ -48,7 +48,7 @@ export function ScorecardView({ round }: { round: Round }) {
                   <th
                     key={k}
                     scope="col"
-                    className={`${head} ${c.kind === 'hole' ? '' : 'bg-green-dark px-0 text-[0.72rem] text-yellow'} ${
+                    className={`${head} ${c.kind === 'hole' ? '' : 'bg-green-dark px-0 text-[0.8rem] text-yellow'} ${
                       k === cols.length - 1 ? 'rounded-tr-xl' : ''
                     }`}
                   >

@@ -59,7 +59,7 @@ export function Home() {
         </div>
         <Link
           to="/nouvelle-partie"
-          className="inline-flex min-h-16 items-center gap-3 rounded-2xl border border-yellow-dark/40 bg-yellow px-7 py-3 text-ink transition-colors hover:bg-yellow-dark"
+          className="inline-flex min-h-16 items-center gap-3 rounded-2xl border border-yellow-dark/40 bg-yellow px-7 py-3 text-ink transition-[background-color,transform] duration-200 hover:bg-yellow-dark active:translate-y-px"
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink/10">
             <Icon name="plus" size={26} />
@@ -139,37 +139,38 @@ export function Home() {
       ) : (
         <>
           <section>
-            <h2 className="mb-3 text-2xl font-bold">{t.home.seasonTitle(year)}</h2>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-2xl font-bold">{t.home.seasonTitle(year)}</h2>
+              <Link
+                to="/statistiques"
+                className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-green hover:underline"
+              >
+                <Icon name="stats" size={20} />
+                {t.home.seeStats}
+                <Icon name="chevronRight" size={20} />
+              </Link>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Stat label={t.home.kpiRounds} value={kpi.rounds} />
               <Stat label={t.home.kpiAverage} value={formatAverage(kpi.average)} />
               <Stat label={t.home.kpiBest} value={kpi.best ?? t.home.kpiNone} />
-            </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              {rounds.length > 0 ? (
-                <Link
-                  to="/statistiques"
-                  className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-green hover:underline"
-                >
-                  <Icon name="stats" size={20} />
-                  {t.home.seeStats}
-                  <Icon name="chevronRight" size={20} />
-                </Link>
-              ) : (
-                <span />
-              )}
               <Link
                 to="/bilan?onglet=badges"
-                className="card inline-flex min-h-12 items-center gap-3 px-4 py-2 transition-colors hover:border-green hover:bg-green-soft"
+                className="card group flex flex-col p-5 transition-colors hover:border-green hover:bg-green-soft"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-yellow text-green-dark">
-                  <BadgeIcon icon="trophy" size={20} />
+                <span className="flex items-center justify-between gap-2 text-[0.95rem] font-semibold text-ink-2">
+                  {t.badges.title}
+                  <Icon name="chevronRight" size={20} className="text-green transition-transform group-hover:translate-x-0.5" />
                 </span>
-                <span>
-                  <span className="block font-bold text-ink">{t.badges.homeLink(badgesUnlocked, BADGE_COUNT)}</span>
-                  <span className="block text-sm text-ink-2">{t.badges.homeLinkHint}</span>
+                <span className="mt-1 flex items-center gap-3">
+                  <span className="font-display text-[2.4rem] leading-none font-bold text-ink">
+                    {badgesUnlocked}
+                    <span className="text-[1.4rem] text-ink-2"> / {BADGE_COUNT}</span>
+                  </span>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-yellow text-green-dark">
+                    <BadgeIcon icon="trophy" size={20} />
+                  </span>
                 </span>
-                <Icon name="chevronRight" size={20} className="text-green" />
               </Link>
             </div>
           </section>

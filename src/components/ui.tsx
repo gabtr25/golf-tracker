@@ -19,7 +19,7 @@ const sizeClass = {
 }
 
 export function btnClass(variant: Variant = 'secondary', size: 'md' | 'lg' = 'md', extra = '') {
-  return `inline-flex items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${variantClass[variant]} ${sizeClass[size]} ${extra}`
+  return `inline-flex items-center justify-center font-semibold transition-[color,background-color,border-color,transform] duration-200 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 ${variantClass[variant]} ${sizeClass[size]} ${extra}`
 }
 
 export function Button({

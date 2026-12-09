@@ -69,7 +69,7 @@ input[type='number'] {
 
 @layer components {
   .card {
-    @apply rounded-[18px] border border-line bg-white;
+    @apply rounded-[18px] border border-line/80 bg-white shadow-[0_1px_2px_rgb(20_63_40/0.04),0_6px_16px_-10px_rgb(20_63_40/0.12)];
   }
   .field-label {
     @apply mb-1.5 block text-[0.95rem] font-semibold text-ink;

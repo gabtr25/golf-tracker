@@ -367,9 +367,9 @@ export const fr = {
     rowPar: 'Par',
     rowScore: 'Score',
     rowPutts: 'Putts',
-    out: 'ALLER',
-    in: 'RETOUR',
-    total: 'TOTAL',
+    out: 'Aller',
+    in: 'Retour',
+    total: 'Total',
     cellLabel: (row: string, hole: number) => `${row}, trou ${hole}`,
     keyboardHint:
       'Astuce : tape le score, le curseur passe seul au trou suivant. Pour 10 ou plus, tape 1 puis 0. Les flèches permettent de se déplacer.',

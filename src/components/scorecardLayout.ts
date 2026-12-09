@@ -58,11 +58,11 @@ export function useElementWidth<T extends HTMLElement>() {
 }
 
 /** Largeurs fixes des colonnes (px) : libellé, trou, sous-total/total. */
-export const COL_W = { label: 58, hole: 46, sum: 56 } as const
+export const COL_W = { label: 58, hole: 46, sum: 60 } as const
 
 export function colWidth(c: Column): number {
   return c.kind === 'hole' ? COL_W.hole : COL_W.sum
 }
 
-/** Largeur minimale pour afficher les 18 trous sur une seule ligne (58 + 18×46 + 3×56). */
+/** Largeur minimale pour afficher les 18 trous sur une seule ligne (58 + 18×46 + 3×60). */
 export const SINGLE_ROW_MIN_WIDTH = COL_W.label + 18 * COL_W.hole + 3 * COL_W.sum

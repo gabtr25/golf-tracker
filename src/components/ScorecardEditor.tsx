@@ -137,7 +137,7 @@ export const ScorecardEditor = forwardRef<ScorecardEditorHandle, Props>(function
               <th
                 key={k}
                 scope="col"
-                className={`${headCell} ${c.kind === 'hole' ? '' : 'bg-green-dark px-0 text-[0.72rem] text-yellow'} ${
+                className={`${headCell} ${c.kind === 'hole' ? '' : 'bg-green-dark px-0 text-[0.8rem] text-yellow'} ${
                   k === cols.length - 1 ? 'rounded-tr-xl' : ''
                 }`}
               >
