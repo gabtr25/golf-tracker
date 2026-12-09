@@ -87,3 +87,19 @@ export function formatPct(n: number | null): string {
   if (n === null || !Number.isFinite(n)) return t.stats.none
   return `${Math.round(n)}\u00a0%`
 }
+
+/** « 1 234 » (espace insécable fine comme séparateur de milliers, fr-CA). */
+export function formatInt(n: number): string {
+  return Math.round(n).toLocaleString(LOCALE)
+}
+
+/** Nom du mois (1–12), « juillet ». */
+export function monthName(month: number): string {
+  return new Date(2026, month - 1, 1, 12).toLocaleDateString(LOCALE, { month: 'long' })
+}
+
+/** Nom du jour (0 = dimanche), « samedi ». */
+export function weekdayName(day: number): string {
+  // 4 janvier 2026 = dimanche
+  return new Date(2026, 0, 4 + day, 12).toLocaleDateString(LOCALE, { weekday: 'long' })
+}

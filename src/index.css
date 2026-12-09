@@ -108,3 +108,47 @@ input[type='number'] {
     display: none !important;
   }
 }
+
+/* ---------- Bilan de saison (mode story) ---------- */
+@keyframes story-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.story-fill {
+  transform-origin: left center;
+  animation: story-fill linear forwards;
+}
+@keyframes story-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.story-enter > * {
+  animation: story-enter 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.story-enter > *:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.story-enter > *:nth-child(3) {
+  animation-delay: 0.24s;
+}
+.story-enter > *:nth-child(4) {
+  animation-delay: 0.36s;
+}
+.story-enter > *:nth-child(n + 5) {
+  animation-delay: 0.48s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-enter > * {
+    animation: none;
+  }
+}

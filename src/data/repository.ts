@@ -9,7 +9,7 @@ export type CourseInput = Omit<Course, 'id' | 'createdAt' | 'archived'> &
 export type RoundInput = Omit<Round, 'id' | 'createdAt' | 'updatedAt'> &
   Partial<Pick<Round, 'id' | 'createdAt'>>
 
-export type MetaKey = 'persistGranted' | 'lastBackupAt'
+export type MetaKey = 'persistGranted' | 'lastBackupAt' | 'seenBadges' | 'wrappedDismissedSeason'
 
 /**
  * Point d'accès unique aux données. Les composants ne parlent qu'à cette
@@ -37,9 +37,15 @@ export interface Repository {
   saveDraft(state: DraftState): Promise<void>
   clearDraft(): Promise<void>
 
-  // Méta
+  // Méta / réglages (table clé-valeur)
   getMeta<T = unknown>(key: MetaKey): Promise<T | undefined>
   setMeta(key: MetaKey, value: unknown): Promise<void>
+
+  // Badges déjà vus (les badges eux-mêmes sont calculés, jamais stockés)
+  /** null = jamais initialisé (premier lancement). */
+  getSeenBadges(): Promise<string[] | null>
+  /** Ajoute ces identifiants à la liste des badges vus. */
+  markBadgesSeen(ids: string[]): Promise<void>
 
   // Sauvegarde
   exportAll(): Promise<BackupFile>
@@ -184,6 +190,17 @@ export class DexieRepository implements Repository {
   async setMeta(key: string, value: unknown) {
     await this.db.meta.put({ key, value })
     this.emit()
+  }
+
+  /* Badges vus */
+  async getSeenBadges() {
+    const v = await this.getMeta<string[]>('seenBadges')
+    return Array.isArray(v) ? v : null
+  }
+
+  async markBadgesSeen(ids: string[]) {
+    const cur = (await this.getSeenBadges()) ?? []
+    await this.setMeta('seenBadges', [...new Set([...cur, ...ids])])
   }
 
   /* Sauvegarde */

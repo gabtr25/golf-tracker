@@ -5,12 +5,14 @@ import { useRepoQuery } from '../hooks/useRepo'
 import { Button, Card, PageHeader } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useConfirm, useToast } from '../components/feedback'
+import { useBadges } from '../components/BadgeCelebration'
 import { formatDate, todayIso } from '../lib/format'
 import { t } from '../i18n/fr'
 
 export function Settings() {
   const confirm = useConfirm()
   const toast = useToast()
+  const { syncSilently } = useBadges()
   const fileRef = useRef<HTMLInputElement>(null)
   const [importError, setImportError] = useState<string | null>(null)
 
@@ -59,6 +61,7 @@ export function Settings() {
     })
     if (!ok) return
     await repo.replaceAll(res.data)
+    await syncSilently()
     toast(t.settings.imported)
   }
 
@@ -67,6 +70,7 @@ export function Settings() {
     if (!ok) return
     const { buildDemoData } = await import('../data/demo')
     await repo.replaceAll(buildDemoData())
+    await syncSilently()
     toast(t.settings.demoLoaded)
   }
 

@@ -2,8 +2,8 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { HashRouter, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
 import { FeedbackProvider } from './components/feedback'
+import { BadgeProvider } from './components/BadgeCelebration'
 import { Home } from './pages/Home'
-import { ComingSoon } from './pages/ComingSoon'
 import { Courses } from './pages/Courses'
 import { CourseForm } from './pages/CourseForm'
 import { RoundEntry } from './pages/RoundEntry'
@@ -14,6 +14,7 @@ import { t } from './i18n/fr'
 
 // Statistiques : chargées à la demande (avec Recharts) pour garder l'Accueil léger.
 const Stats = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Stats })))
+const Wrapped = lazy(() => import('./pages/Wrapped').then((m) => ({ default: m.Wrapped })))
 const CourseStats = lazy(() => import('./pages/CourseStats').then((m) => ({ default: m.CourseStats })))
 
 const Lazy = ({ children }: { children: ReactNode }) => (
@@ -24,6 +25,7 @@ export default function App() {
   return (
     <HashRouter>
       <FeedbackProvider>
+        <BadgeProvider>
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
@@ -50,12 +52,19 @@ export default function App() {
                 </Lazy>
               }
             />
-            {/* Phase suivante : bilan de saison */}
-            <Route path="bilan" element={<ComingSoon kind="season" />} />
+            <Route
+              path="bilan"
+              element={
+                <Lazy>
+                  <Wrapped />
+                </Lazy>
+              }
+            />
             <Route path="reglages" element={<Settings />} />
             <Route path="*" element={<Home />} />
           </Route>
         </Routes>
+        </BadgeProvider>
       </FeedbackProvider>
     </HashRouter>
   )

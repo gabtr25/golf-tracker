@@ -22,6 +22,9 @@ npm run build    # version de production dans dist/
 - `src/lib/stats.ts` — statistiques pures (KPI, séries, par trou, parcours), testées
 - `src/lib/format.ts` — dates et nombres fr-CA
 - `src/pages/Stats.tsx`, `src/pages/CourseStats.tsx` + `src/components/charts/` — Statistiques (Recharts, chargées à la demande)
+- `src/lib/badges.ts` — badges calculés à partir des parties (testés) ; seuls les badges « vus » sont stockés
+- `src/lib/wrapped.ts`, `src/pages/Wrapped.tsx`, `src/components/WrappedStory.tsx` — Bilan de saison (mode story)
+- `src/config.ts` — fenêtre de la carte du bilan, km par trou
 - `src/i18n/fr.ts` — tous les textes de l'interface
 - `src/components/`, `src/pages/` — interface React
 - `public/sw.js` — service worker (cache hors ligne, production seulement)

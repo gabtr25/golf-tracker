@@ -20,6 +20,7 @@ import { ScorecardEditor, type ScorecardEditorHandle } from '../components/Score
 import { vsParClass } from '../components/scorecardLayout'
 import { DetailsSection } from '../components/DetailsSection'
 import { useConfirm, useToast } from '../components/feedback'
+import { useBadges } from '../components/BadgeCelebration'
 import { t } from '../i18n/fr'
 
 const defaultHoles = (c: Course): HolesPlayed => (c.holeCount === 18 ? '18' : '9')
@@ -84,6 +85,7 @@ export function RoundEntry() {
   const navigate = useNavigate()
   const confirm = useConfirm()
   const toast = useToast()
+  const { checkNewBadges } = useBadges()
 
   const base = useRepoQuery(
     async (r) => ({
@@ -296,6 +298,7 @@ export function RoundEntry() {
     }
     const saved = await repo.saveRound(round)
     await repo.clearDraft()
+    void checkNewBadges()
 
     if (another) {
       const next = blankState(course, state.date)

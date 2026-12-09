@@ -45,6 +45,8 @@ const paths = {
     </>
   ),
   play: <path d="M7 4v16l13-8L7 4Z" />,
+  pause: <path d="M8 4v16M16 4v16" />,
+  replay: <path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4" />,
   shield: <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z" />,
   alert: <path d="M12 3 2 20h20L12 3Zm0 7v4m0 3v.5" />,
   info: (

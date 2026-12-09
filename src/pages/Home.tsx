@@ -8,6 +8,9 @@ import { useConfirm } from '../components/feedback'
 import { seasonKpis, seasons } from '../lib/stats'
 import { daysBetween, formatAverage, formatDate, formatLongDate, greeting } from '../lib/format'
 import { holesEntered } from '../lib/scoring'
+import { BADGE_COUNT, evaluateBadges } from '../lib/badges'
+import { wrappedCardSeason } from '../lib/wrapped'
+import { BadgeIcon } from '../components/BadgeIcon'
 import { t } from '../i18n/fr'
 
 const BACKUP_REMINDER_DAYS = 30
@@ -19,11 +22,14 @@ export function Home() {
     courses: await r.listCourses({ includeArchived: true }),
     draft: await r.getDraft(),
     lastBackupAt: await r.getMeta<string>('lastBackupAt'),
+    dismissedSeason: await r.getMeta<number>('wrappedDismissedSeason'),
   }))
 
   if (!data) return <p className="text-ink-2">{t.common.loading}</p>
 
-  const { rounds, courses, draft, lastBackupAt } = data
+  const { rounds, courses, draft, lastBackupAt, dismissedSeason } = data
+  const wrappedYear = wrappedCardSeason(rounds, new Date(), dismissedSeason)
+  const badgesUnlocked = evaluateBadges(rounds, courses).filter((b) => b.unlocked).length
   // Saison affichée : l'année en cours, ou la plus récente qui contient des parties.
   const currentYear = new Date().getFullYear()
   const year = rounds.some((r) => r.date.startsWith(String(currentYear)))
@@ -99,6 +105,34 @@ export function Home() {
         </div>
       )}
 
+      {wrappedYear !== null && (
+        <section className="relative flex flex-wrap items-center gap-5 overflow-hidden rounded-[var(--radius-card)] bg-green-dark p-6 text-white md:p-7">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-yellow text-green-dark">
+            <Icon name="trophy" size={30} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-[1.7rem] leading-tight font-bold">{t.bilan.homeCardTitle(wrappedYear)}</h2>
+            <p className="text-on-green">{t.bilan.homeCardText}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={`/bilan?saison=${wrappedYear}&story=1`}
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-yellow px-5 text-lg font-bold text-green-dark hover:bg-yellow-dark"
+            >
+              <Icon name="play" size={20} />
+              {t.bilan.homeCardButton}
+            </Link>
+            <button
+              type="button"
+              onClick={() => repo.setMeta('wrappedDismissedSeason', wrappedYear)}
+              className="min-h-11 rounded-xl px-4 font-semibold text-on-green hover:bg-white/10 hover:text-white"
+            >
+              {t.bilan.homeCardDismiss}
+            </button>
+          </div>
+        </section>
+      )}
+
       {courses.length === 0 ? (
         <EmptyState
           icon="flag"
@@ -119,16 +153,33 @@ export function Home() {
               <Stat label={t.home.kpiAverage} value={formatAverage(kpi.average)} />
               <Stat label={t.home.kpiBest} value={kpi.best ?? t.home.kpiNone} />
             </div>
-            {rounds.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              {rounds.length > 0 ? (
+                <Link
+                  to="/statistiques"
+                  className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-green hover:underline"
+                >
+                  <Icon name="stats" size={20} />
+                  {t.home.seeStats}
+                  <Icon name="chevronRight" size={20} />
+                </Link>
+              ) : (
+                <span />
+              )}
               <Link
-                to="/statistiques"
-                className="mt-3 inline-flex min-h-11 items-center gap-1.5 font-semibold text-green hover:underline"
+                to="/bilan?onglet=badges"
+                className="card inline-flex min-h-12 items-center gap-3 px-4 py-2 transition-colors hover:border-green hover:bg-green-soft"
               >
-                <Icon name="stats" size={20} />
-                {t.home.seeStats}
-                <Icon name="chevronRight" size={20} />
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-yellow text-green-dark">
+                  <BadgeIcon icon="trophy" size={20} />
+                </span>
+                <span>
+                  <span className="block font-bold text-ink">{t.badges.homeLink(badgesUnlocked, BADGE_COUNT)}</span>
+                  <span className="block text-sm text-ink-2">{t.badges.homeLinkHint}</span>
+                </span>
+                <Icon name="chevronRight" size={20} className="text-green" />
               </Link>
-            )}
+            </div>
           </section>
 
           {rounds.length > 0 && (

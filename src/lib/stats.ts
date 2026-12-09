@@ -70,7 +70,7 @@ export function holeEntries(rounds: Round[]): HoleEntry[] {
 }
 
 /** Nombre de trous réellement joués dans une partie. */
-function holesPlayedIn(r: Round): number {
+export function holesPlayedIn(r: Round): number {
   return r.entryMode === 'holes' ? holesEntered(r.scores) : r.parsSnapshot.length
 }
 
