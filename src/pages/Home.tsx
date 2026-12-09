@@ -5,8 +5,9 @@ import { Button, ButtonLink, Stat } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { RoundsTable } from '../components/RoundsTable'
 import { useConfirm } from '../components/feedback'
-import { seasonKpis, seasons } from '../lib/stats'
-import { daysBetween, formatAverage, formatDate, formatLongDate, greeting } from '../lib/format'
+import { defaultFormat, formatKpis, kpis, seasons } from '../lib/stats'
+import { AverageTile, BestTile } from '../components/stats'
+import { daysBetween, formatDate, formatLongDate, greeting, seasonOf } from '../lib/format'
 import { holesEntered } from '../lib/scoring'
 import { BADGE_COUNT, evaluateBadges } from '../lib/badges'
 import { wrappedCardSeason } from '../lib/wrapped'
@@ -36,7 +37,10 @@ export function Home() {
   const year = rounds.some((r) => r.date.startsWith(String(currentYear)))
     ? currentYear
     : (seasons(rounds)[0] ?? currentYear)
-  const kpi = seasonKpis(rounds, year)
+  // Mêmes règles que Statistiques : le format (18 ou 9 trous) qui a le plus de parties cette saison.
+  const seasonRounds = rounds.filter((r) => seasonOf(r.date) === year)
+  const k = kpis(seasonRounds)
+  const fk = formatKpis(seasonRounds, defaultFormat(seasonRounds))
 
   const daysSinceBackup = lastBackupAt ? daysBetween(lastBackupAt) : null
   const showBackupReminder =
@@ -150,10 +154,10 @@ export function Home() {
                 <Icon name="chevronRight" size={20} />
               </Link>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Stat label={t.home.kpiRounds} value={kpi.rounds} />
-              <Stat label={t.home.kpiAverage} value={formatAverage(kpi.average)} />
-              <Stat label={t.home.kpiBest} value={kpi.best ?? t.home.kpiNone} />
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <Stat label={t.home.kpiRounds} value={k.roundsPlayed} hint={t.stats.kpiHoles(k.holesPlayed)} />
+              <AverageTile k={fk} />
+              <BestTile k={fk} />
               <Link
                 to="/bilan?onglet=badges"
                 className="card group flex flex-col p-5 transition-colors hover:border-green hover:bg-green-soft"

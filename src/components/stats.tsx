@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { Course } from '../data/db'
-import type { CourseHoleRow, CourseStatsRow, Distribution } from '../lib/stats'
+import { MIN_ROUNDS_FOR_CHART } from '../lib/stats'
+import type { CourseHoleRow, CourseStatsRow, Distribution, FormatKpis, ScoreFormat } from '../lib/stats'
 import { formatDate, formatDecimal, formatPct, formatVsParDecimal } from '../lib/format'
-import { Badge } from './ui'
+import { Badge, Stat } from './ui'
 import { Icon } from './Icon'
 import { t } from '../i18n/fr'
 
@@ -18,6 +19,9 @@ export function StatsFilters({
   courses,
   courseId,
   onCourse,
+  formats,
+  format,
+  onFormat,
 }: {
   seasons: number[]
   season: string
@@ -25,6 +29,10 @@ export function StatsFilters({
   courses?: Course[]
   courseId?: string
   onCourse?: (v: string) => void
+  /** Formats proposés : le sélecteur n'apparaît que s'il y en a deux. */
+  formats?: ScoreFormat[]
+  format?: ScoreFormat
+  onFormat?: (f: ScoreFormat) => void
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end gap-4">
@@ -61,6 +69,182 @@ export function StatsFilters({
           </select>
         </div>
       )}
+      {formats && formats.length > 1 && format && onFormat && (
+        <FormatSwitch formats={formats} value={format} onChange={onFormat} />
+      )}
+    </div>
+  )
+}
+
+/** Sélecteur segmenté « 18 trous | 9 trous » (boutons radio natifs : flèches du clavier incluses). */
+export function FormatSwitch({
+  formats,
+  value,
+  onChange,
+}: {
+  formats: ScoreFormat[]
+  value: ScoreFormat
+  onChange: (f: ScoreFormat) => void
+}) {
+  const id = useId()
+  return (
+    <div>
+      <span id={`${id}-label`} className="field-label">
+        {t.stats.filterFormat}
+      </span>
+      <div role="radiogroup" aria-labelledby={`${id}-label`} className="inline-flex min-h-11 gap-1 rounded-xl border border-line bg-white p-1">
+        {formats.map((f) => (
+          <label
+            key={f}
+            className={`flex cursor-pointer items-center rounded-lg px-4 font-semibold whitespace-nowrap transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-yellow ${
+              f === value ? 'bg-green text-white' : 'text-ink hover:bg-green-soft'
+            }`}
+          >
+            <input
+              type="radio"
+              name={`${id}-format`}
+              value={f}
+              checked={f === value}
+              onChange={() => onChange(f)}
+              className="sr-only"
+            />
+            {t.stats.formatLabel(f)}
+          </label>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Bouton ⓘ avec infobulle : survol, clic (épinglée) ou clavier (Entrée/Espace, Échap pour fermer). */
+export function InfoTip({ label, text }: { label: string; text: string }) {
+  const [open, setOpen] = useState(false)
+  const [pinned, setPinned] = useState(false)
+  const id = useId()
+  const ref = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const close = () => {
+      setOpen(false)
+      setPinned(false)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && close()
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onDown)
+    }
+  }, [open])
+
+  return (
+    <span
+      ref={ref}
+      className="relative inline-flex"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => !pinned && setOpen(false)}
+    >
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        aria-describedby={open ? id : undefined}
+        onClick={() => {
+          setPinned(!pinned)
+          setOpen(!pinned)
+        }}
+        onBlur={() => {
+          setOpen(false)
+          setPinned(false)
+        }}
+        className="-my-1 flex h-7 w-7 items-center justify-center rounded-full text-ink-2 hover:bg-green-soft hover:text-green focus-visible:outline-3 focus-visible:outline-yellow"
+      >
+        <Icon name="info" size={18} />
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          id={id}
+          className="absolute top-full right-0 z-30 mt-2 w-72 rounded-xl border border-line bg-white p-3 text-[0.92rem] leading-snug font-normal text-ink shadow-lg md:right-auto md:left-1/2 md:-translate-x-1/2"
+        >
+          {text}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Indicateurs de score (Statistiques et Accueil)                      */
+/* ------------------------------------------------------------------ */
+
+/** Tuile « Moyenne » : « — / Après 2 parties » avec une seule partie ; règle d'admissibilité dans le ⓘ. */
+export function AverageTile({ k }: { k: FormatKpis }) {
+  const hint =
+    k.rounds === 0
+      ? t.stats.kpiNoRounds(k.format)
+      : k.average === null
+        ? t.stats.kpiAvgAfter2
+        : t.stats.kpiAvgHint(k.rounds, k.format)
+  return (
+    <Stat
+      label={
+        <span className="flex items-center gap-1">
+          {t.stats.kpiAvg}
+          <InfoTip label={t.stats.eligibilityLabel} text={t.stats.eligibilityText} />
+        </span>
+      }
+      value={formatDecimal(k.average)}
+      hint={hint}
+    />
+  )
+}
+
+/** Tuile « Meilleure partie » : score, parcours et date. */
+export function BestTile({ k }: { k: FormatKpis }) {
+  return (
+    <Stat
+      label={t.stats.kpiBest}
+      value={k.best?.score ?? t.stats.none}
+      hint={k.best ? t.stats.kpiBestHint(k.best.courseName, formatDate(k.best.date)) : undefined}
+    />
+  )
+}
+
+/** Rangée des 4 indicateurs (Statistiques et statistiques d'un parcours). */
+export function ScoreKpiRow({ roundsPlayed, holesPlayed, k }: { roundsPlayed: number; holesPlayed: number; k: FormatKpis }) {
+  return (
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <Stat label={t.stats.kpiRounds} value={roundsPlayed} hint={t.stats.kpiHoles(holesPlayed)} />
+      <AverageTile k={k} />
+      <BestTile k={k} />
+      <Stat
+        label={t.stats.kpiVsPar}
+        value={formatVsParDecimal(k.avgVsPar)}
+        hint={k.avgVsPar !== null ? t.stats.kpiVsParHint : undefined}
+      />
+    </div>
+  )
+}
+
+/** À la place du graphique tant qu'il y a moins de MIN_ROUNDS_FOR_CHART parties. */
+export function ChartPending({ count }: { count: number }) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-2xl bg-page/60 px-6 py-10 text-center">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-green-soft text-green">
+        <Icon name="stats" size={26} />
+      </span>
+      <p className="text-lg font-semibold">{t.stats.chartEmpty}</p>
+      <div className="flex items-center gap-2" aria-label={t.stats.chartProgress(count)} role="img">
+        {Array.from({ length: MIN_ROUNDS_FOR_CHART }, (_, i) => (
+          <span key={i} className={`h-3 w-3 rounded-full ${i < count ? 'bg-green' : 'border-2 border-line bg-white'}`} />
+        ))}
+        <span className="ml-1 font-semibold text-ink-2" aria-hidden="true">
+          {t.stats.chartProgress(count)}
+        </span>
+      </div>
     </div>
   )
 }
@@ -229,8 +413,10 @@ export function CourseStatsTable({
               <td className="px-4 py-3 text-right">{r.rounds}</td>
               <td className="font-display px-4 py-3 text-right text-lg font-bold">
                 {formatDecimal(r.avg)}
-                {r.holeCount === 9 && r.avg !== null && (
-                  <span className="ml-1 font-sans text-[0.8rem] font-normal text-ink-2">{t.stats.nineSuffix}</span>
+                {r.avgHoles === 9 && r.avg !== null && (
+                  <span className="ml-1.5 rounded-md bg-page px-1.5 py-0.5 align-middle font-sans text-[0.78rem] font-semibold text-ink-2">
+                    {t.stats.formatLabel('9')}
+                  </span>
                 )}
               </td>
               <td className="font-display px-4 py-3 text-right text-lg font-bold">{r.best ?? t.stats.none}</td>

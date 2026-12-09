@@ -38,6 +38,13 @@ const eligible18 = (rounds: Round[]) => complete(rounds).filter((r) => is18(r) &
 /** Parties de 9 trous (9, aller ou retour) qui comptent dans les moyennes. */
 const eligible9 = (rounds: Round[]) => complete(rounds).filter((r) => !is18(r) && isEligibleForAverages(r))
 
+/** Format de score : 18 trous, ou 9 trous (parcours de 9 trous, aller ou retour). */
+export type ScoreFormat = '18' | '9'
+
+/** Parties admissibles aux moyennes pour un format. */
+export const eligibleFor = (rounds: Round[], format: ScoreFormat) =>
+  format === '18' ? eligible18(rounds) : eligible9(rounds)
+
 const totals = (rounds: Round[]) =>
   rounds.map((r) => roundTotal(r)).filter((n): n is number => n !== null)
 
@@ -121,6 +128,67 @@ export function kpis(rounds: Round[]): Kpis {
 }
 
 /* ------------------------------------------------------------------ */
+/* Format (18 / 9 trous)                                               */
+/* ------------------------------------------------------------------ */
+
+/** Formats qui ont au moins une partie admissible, 18 d'abord. */
+export function availableFormats(rounds: Round[]): ScoreFormat[] {
+  return (['18', '9'] as const).filter((f) => eligibleFor(rounds, f).length > 0)
+}
+
+/** Format par défaut : celui qui a le plus de parties admissibles (égalité ou aucune ⇒ 18). */
+export function defaultFormat(rounds: Round[]): ScoreFormat {
+  return eligibleFor(rounds, '9').length > eligibleFor(rounds, '18').length ? '9' : '18'
+}
+
+/** Format demandé (URL) s'il a des parties ; sinon le format par défaut. */
+export function resolveFormat(rounds: Round[], requested: string | null): ScoreFormat {
+  if ((requested === '18' || requested === '9') && eligibleFor(rounds, requested).length > 0) return requested
+  return defaultFormat(rounds)
+}
+
+/** Moyenne affichée seulement à partir de 2 parties (une seule partie n'est pas une moyenne). */
+export const MIN_ROUNDS_FOR_AVERAGE = 2
+
+export interface FormatKpis {
+  format: ScoreFormat
+  /** Parties admissibles dans ce format. */
+  rounds: number
+  /** null tant qu'il y a moins de MIN_ROUNDS_FOR_AVERAGE parties. */
+  average: number | null
+  best: { score: number; courseName: string; date: string } | null
+  /** Écart moyen à la normale par partie. */
+  avgVsPar: number | null
+  /** Putts par partie (parties avec tous les putts notés). */
+  avgPutts: number | null
+}
+
+export function formatKpis(rounds: Round[], format: ScoreFormat): FormatKpis {
+  const rs = [...eligibleFor(rounds, format)].sort(byDateAsc)
+  const t = totals(rs)
+  let best: FormatKpis['best'] = null
+  for (const r of rs) {
+    const score = roundTotal(r)!
+    if (!best || score < best.score) best = { score, courseName: r.courseNameSnapshot, date: r.date }
+  }
+  return {
+    format,
+    rounds: rs.length,
+    average: rs.length >= MIN_ROUNDS_FOR_AVERAGE ? mean(t) : null,
+    best,
+    avgVsPar: mean(rs.map((r) => vsPar(r)).filter((n): n is number => n !== null)),
+    avgPutts: mean(rs.map(fullPutts).filter((n): n is number => n !== null)),
+  }
+}
+
+/** Au moins une partie avec des putts notés (trou par trou ou total). */
+export function hasPuttData(rounds: Round[]): boolean {
+  return complete(rounds).some((r) =>
+    r.entryMode === 'total' ? r.totalPutts !== undefined && r.totalPutts !== null : !!r.putts?.some((p) => p !== null && p !== undefined),
+  )
+}
+
+/* ------------------------------------------------------------------ */
 /* Évolution et saisons                                                */
 /* ------------------------------------------------------------------ */
 
@@ -136,8 +204,11 @@ export interface ScorePoint {
 
 export const ROLLING_WINDOW = 5
 
-export function scoreSeries(rounds: Round[]): ScorePoint[] {
-  const pts = eligible18(rounds)
+/** Graphique affiché à partir de 3 parties. */
+export const MIN_ROUNDS_FOR_CHART = 3
+
+export function scoreSeries(rounds: Round[], format: ScoreFormat = '18'): ScorePoint[] {
+  const pts = [...eligibleFor(rounds, format)]
     .sort(byDateAsc)
     .map((r) => ({ r, score: roundTotal(r)!, d: vsPar(r)! }))
   return pts.map((p, i) => {
@@ -156,18 +227,26 @@ export function scoreSeries(rounds: Round[]): ScorePoint[] {
 export interface SeasonRow {
   year: number
   rounds: number
-  avg18: number | null
-  best18: number | null
+  /** Moyenne du format choisi (même avec une seule partie : c'est une comparaison de saisons). */
+  avg: number | null
+  best: number | null
   avgVsPar: number | null
 }
 
-export function seasonComparison(rounds: Round[]): SeasonRow[] {
+export function seasonComparison(rounds: Round[], format: ScoreFormat = '18'): SeasonRow[] {
   return seasons(rounds)
     .sort((a, b) => a - b)
     .map((year) => {
       const inYear = rounds.filter((r) => seasonOf(r.date) === year)
-      const k = kpis(inYear)
-      return { year, rounds: k.roundsPlayed, avg18: k.avg18, best18: k.best18, avgVsPar: k.avgVsParPerRound }
+      const rs = eligibleFor(inYear, format)
+      const t = totals(rs)
+      return {
+        year,
+        rounds: complete(inYear).length,
+        avg: mean(t),
+        best: minOrNull(t),
+        avgVsPar: mean(rs.map((r) => vsPar(r)).filter((n): n is number => n !== null)),
+      }
     })
 }
 
@@ -264,6 +343,11 @@ export interface CourseStatsRow {
   /** Moyenne des parties complètes sur la longueur du parcours (18 ou 9). */
   avg: number | null
   best: number | null
+  /**
+   * Longueur des parties derrière avg/best : celle du parcours, ou 9 pour un parcours
+   * de 18 trous joué seulement en 9 trous (aller/retour) dans le filtre.
+   */
+  avgHoles: 9 | 18
   /** Écart au par moyen par trou joué (toutes les parties où il est connu). */
   avgVsParPerHole: number | null
   lastPlayed: string
@@ -294,7 +378,10 @@ export function courseStats(rounds: Round[], courses: Course[]): CourseStatsRow[
     const fullLength = rs.filter(
       (r) => isEligibleForAverages(r) && (c.holeCount === 18 ? is18(r) : !is18(r)),
     )
-    const t = totals(fullLength)
+    // Parcours de 18 trous joué seulement en 9 trous : moyenne des 9 trous plutôt que « — ».
+    const halves = c.holeCount === 18 && !fullLength.length ? eligible9(rs) : []
+    const avgHoles: 9 | 18 = halves.length ? 9 : c.holeCount
+    const t = totals(halves.length ? halves : fullLength)
     const parts = rs.map(vsParHoles).filter((x): x is { diff: number; holes: number } => x !== null)
     const holes = parts.reduce((a, p) => a + p.holes, 0)
     rows.push({
@@ -305,6 +392,7 @@ export function courseStats(rounds: Round[], courses: Course[]): CourseStatsRow[
       rounds: rs.length,
       avg: mean(t),
       best: minOrNull(t),
+      avgHoles,
       avgVsParPerHole: holes ? parts.reduce((a, p) => a + p.diff, 0) / holes : null,
       lastPlayed: rs.reduce((m, r) => (r.date > m ? r.date : m), rs[0].date),
     })

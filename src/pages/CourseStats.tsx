@@ -1,11 +1,22 @@
 import { useMemo } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { useRepoQuery } from '../hooks/useRepo'
-import { ButtonLink, EmptyState, PageHeader, Stat } from '../components/ui'
+import { ButtonLink, EmptyState, PageHeader } from '../components/ui'
 import { RoundsTable } from '../components/RoundsTable'
-import { HoleStrip, MiniCard, SectionCard, StatsFilters, vsParTone } from '../components/stats'
+import { ChartPending, HoleStrip, MiniCard, ScoreKpiRow, SectionCard, StatsFilters, vsParTone } from '../components/stats'
 import ScoreChart from '../components/charts/ScoreChart'
-import { courseHoleStats, courseStats, kpis, scoreSeries, seasons, type CourseHoleRow } from '../lib/stats'
+import {
+  availableFormats,
+  courseHoleStats,
+  formatKpis,
+  kpis,
+  MIN_ROUNDS_FOR_CHART,
+  resolveFormat,
+  scoreSeries,
+  seasons,
+  type CourseHoleRow,
+  type ScoreFormat,
+} from '../lib/stats'
 import { formatDecimal, formatVsParDecimal, seasonOf } from '../lib/format'
 import { t } from '../i18n/fr'
 
@@ -16,6 +27,7 @@ export function CourseStats() {
   const { id = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const season = params.get('saison') ?? ALL
+  const requestedFormat = params.get('format')
 
   const data = useRepoQuery(
     async (r) => ({
@@ -32,23 +44,27 @@ export function CourseStats() {
     const played = holes.filter((h) => h.attempts > 0 && h.avgVsPar !== null)
     const pickBy = (cmp: (a: CourseHoleRow, b: CourseHoleRow) => boolean) =>
       played.length ? played.reduce((a, b) => (cmp(b, a) ? b : a)) : null
+    // Parcours de 9 trous : format 9 seulement. Parcours de 18 : même règle que Statistiques.
+    const is18 = data.course.holeCount === 18
+    const format: ScoreFormat = is18 ? resolveFormat(rounds, requestedFormat) : '9'
     return {
       rounds,
+      format,
+      formats: is18 ? availableFormats(rounds) : [],
       k: kpis(rounds),
-      row: courseStats(rounds, [data.course])[0] ?? null,
+      fk: formatKpis(rounds, format),
       holes,
-      series: data.course.holeCount === 18 ? scoreSeries(rounds) : [],
+      series: scoreSeries(rounds, format),
       best: pickBy((a, b) => a.avgVsPar! < b.avgVsPar!),
       worst: pickBy((a, b) => a.avgVsPar! > b.avgVsPar!),
     }
-  }, [data, season])
+  }, [data, season, requestedFormat])
 
   if (!data) return <p className="text-ink-2">{t.common.loading}</p>
   if (!data.course || !view) return <p className="text-ink-2">{t.common.notFound}</p>
 
   const { course } = data
-  const { k, row } = view
-  const is18 = course.holeCount === 18
+  const { k, fk, format } = view
   const years = seasons(data.rounds)
   const hasHoleData = view.holes.some((h) => h.attempts > 0)
 
@@ -88,6 +104,13 @@ export function CourseStats() {
             else next.set('saison', v)
             setParams(next, { replace: true })
           }}
+          formats={view.formats}
+          format={format}
+          onFormat={(f) => {
+            const next = new URLSearchParams(params)
+            next.set('format', f)
+            setParams(next, { replace: true })
+          }}
         />
       )}
 
@@ -104,23 +127,7 @@ export function CourseStats() {
         />
       ) : (
         <div className="flex flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label={t.stats.kpiRounds} value={k.roundsPlayed} hint={t.stats.kpiHoles(k.holesPlayed)} />
-            <Stat
-              label={is18 ? t.stats.kpiAvg18 : t.stats.kpiAvg9}
-              value={formatDecimal(row?.avg ?? null)}
-              hint={is18 ? t.stats.avg18Note : undefined}
-            />
-            <Stat label={is18 ? t.stats.kpiBest18 : t.stats.kpiBest9} value={row?.best ?? t.stats.none} />
-            <Stat
-              label={t.stats.courseVsParHole}
-              value={
-                <span className={vsParTone(row?.avgVsParPerHole ?? null)}>
-                  {formatVsParDecimal(row?.avgVsParPerHole ?? null, 2)}
-                </span>
-              }
-            />
-          </div>
+          <ScoreKpiRow roundsPlayed={k.roundsPlayed} holesPlayed={k.holesPlayed} k={fk} />
 
           <SectionCard title={t.stats.holeStripTitle} subtitle={t.stats.holeStripSubtitle}>
             {hasHoleData ? <HoleStrip holes={view.holes} /> : <p className="text-ink-2">{t.stats.holeStripEmpty}</p>}
@@ -133,11 +140,13 @@ export function CourseStats() {
             </div>
           )}
 
-          {view.series.length > 1 && (
-            <SectionCard title={t.stats.evolutionTitle} subtitle={t.stats.evolutionSubtitle}>
+          <SectionCard title={t.stats.evolutionTitle} subtitle={t.stats.evolutionSubtitleFor(format)}>
+            {view.series.length >= MIN_ROUNDS_FOR_CHART ? (
               <ScoreChart data={view.series} />
-            </SectionCard>
-          )}
+            ) : (
+              <ChartPending count={view.series.length} />
+            )}
+          </SectionCard>
 
           <section>
             <h2 className="mb-3 text-2xl font-bold">{t.stats.courseRounds}</h2>

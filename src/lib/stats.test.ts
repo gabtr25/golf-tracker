@@ -9,7 +9,12 @@ import {
   frontVsBack,
   happyPlace,
   holeResultDistribution,
+  availableFormats,
+  defaultFormat,
+  formatKpis,
+  hasPuttData,
   kpis,
+  resolveFormat,
   nemesisCourse,
   nemesisHole,
   putting,
@@ -135,6 +140,80 @@ describe('kpis', () => {
     expect(frontVsBack(only).aller.avgVsPar).toBe(1.5)
     expect(courseStats(only, [courseN])[0].avg).toBe(48.5)
   })
+
+  it('parcours de 18 trous joué seulement en 9 : moyenne des 9 trous, étiquetée', () => {
+    const halves = [
+      card(courseA, '2026-05-01', 1, { holesPlayed: 'front9', parsSnapshot: P18.slice(0, 9), scores: P18.slice(0, 9).map((p) => p + 1) }),
+      card(courseA, '2026-05-02', 2, { holesPlayed: 'back9', parsSnapshot: P18.slice(9), scores: P18.slice(9).map((p) => p + 2) }),
+    ]
+    const row = courseStats(halves, [courseA])[0]
+    expect(row).toMatchObject({ avg: 49.5, best: 45, avgHoles: 9 }) // 45 et 54
+    // Dès qu'une partie de 18 existe, la moyenne redevient celle des 18 trous
+    const mixed = courseStats([...halves, total(courseA, '2026-06-01', 90)], [courseA])[0]
+    expect(mixed).toMatchObject({ avg: 90, best: 90, avgHoles: 18 })
+    expect(courseStats([card(courseN, '2026-05-01', 1)], [courseN])[0].avgHoles).toBe(9)
+  })
+})
+
+describe('format 18 / 9 trous', () => {
+  const nine = (date: string, over = 1, extra: Partial<Round> = {}) => card(courseN, date, over, extra)
+  const aller = (date: string) =>
+    card(courseA, date, 1, { holesPlayed: 'front9', parsSnapshot: P18.slice(0, 9), scores: P18.slice(0, 9).map((p) => p + 1) })
+
+  it('défaut : le format qui a le plus de parties admissibles ; égalité ⇒ 18', () => {
+    expect(defaultFormat([])).toBe('18')
+    expect(defaultFormat([nine('2026-05-01')])).toBe('9')
+    expect(defaultFormat([total(courseA, '2026-05-01', 95), nine('2026-05-02')])).toBe('18') // égalité
+    expect(defaultFormat([total(courseA, '2026-05-01', 95), nine('2026-05-02'), aller('2026-05-03')])).toBe('9') // aller compte en 9
+    // Les écourtées ne comptent pas : 1 partie de 18 contre 1 de 9 admissible ⇒ égalité ⇒ 18
+    const shortNine = nine('2026-05-04', 1, { shortened: true, scores: [...P9.slice(0, 5), ...Array(4).fill(null)] })
+    expect(defaultFormat([total(courseA, '2026-05-01', 95), nine('2026-05-02'), shortNine])).toBe('18')
+  })
+
+  it('formats disponibles et format demandé dans l’URL', () => {
+    const mixed = [total(courseA, '2026-05-01', 95), nine('2026-05-02'), nine('2026-05-03')]
+    expect(availableFormats(mixed)).toEqual(['18', '9'])
+    expect(availableFormats([nine('2026-05-02')])).toEqual(['9'])
+    expect(availableFormats([])).toEqual([])
+    expect(resolveFormat(mixed, null)).toBe('9')
+    expect(resolveFormat(mixed, '18')).toBe('18')
+    expect(resolveFormat(mixed, 'abc')).toBe('9')
+    // Format demandé sans partie ⇒ retour au défaut
+    expect(resolveFormat([nine('2026-05-02')], '18')).toBe('9')
+  })
+
+  it('une seule partie : pas de moyenne, mais record et écart à la normale', () => {
+    const k = formatKpis([total(courseA, '2026-05-01', 95)], '18')
+    expect(k.rounds).toBe(1)
+    expect(k.average).toBeNull()
+    expect(k.best).toEqual({ score: 95, courseName: 'Alpha', date: '2026-05-01' })
+    expect(k.avgVsPar).toBe(23)
+  })
+
+  it('9 trous : moyenne, record, écart, putts et série sur les parties de 9 (aller/retour inclus)', () => {
+    const rs = [nine('2026-05-01', 1, { putts: Array(9).fill(2) }), aller('2026-05-02'), total(courseA, '2026-05-03', 90)]
+    const k = formatKpis(rs, '9')
+    expect(k.rounds).toBe(2)
+    expect(k.average).toBe(44.5) // 44 et 45
+    expect(k.best?.score).toBe(44)
+    expect(k.avgVsPar).toBe(9)
+    expect(k.avgPutts).toBe(18)
+    expect(scoreSeries(rs, '9').map((p) => p.score)).toEqual([44, 45])
+    expect(formatKpis(rs, '18').average).toBeNull() // une seule partie de 18
+    noNaN([k, formatKpis([], '9'), formatKpis([], '18')])
+  })
+
+  it('données de putts', () => {
+    expect(hasPuttData([total(courseA, '2026-05-01', 95)])).toBe(false)
+    expect(hasPuttData([total(courseA, '2026-05-01', 95, { totalPutts: 34 })])).toBe(true)
+    expect(hasPuttData([card(courseA, '2026-05-01', 1, { putts: [2, ...Array(17).fill(null)] })])).toBe(true)
+  })
+
+  it('démo : 18 trous par défaut, les deux formats disponibles', () => {
+    const { rounds } = buildDemoData({ anchor: DEMO_TEST_ANCHOR })
+    expect(defaultFormat(rounds)).toBe('18')
+    expect(availableFormats(rounds)).toEqual(['18', '9'])
+  })
 })
 
 describe('scoreSeries / seasonComparison', () => {
@@ -151,8 +230,8 @@ describe('scoreSeries / seasonComparison', () => {
   it('par saison', () => {
     const rs = [total(courseA, '2025-06-01', 98), total(courseA, '2025-07-01', 96), total(courseA, '2026-06-01', 92)]
     expect(seasonComparison(rs)).toEqual([
-      { year: 2025, rounds: 2, avg18: 97, best18: 96, avgVsPar: 25 },
-      { year: 2026, rounds: 1, avg18: 92, best18: 92, avgVsPar: 20 },
+      { year: 2025, rounds: 2, avg: 97, best: 96, avgVsPar: 25 },
+      { year: 2026, rounds: 1, avg: 92, best: 92, avgVsPar: 20 },
     ])
   })
 })

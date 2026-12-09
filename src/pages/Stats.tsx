@@ -1,21 +1,35 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import { useRepoQuery } from '../hooks/useRepo'
-import { Button, ButtonLink, EmptyState, PageHeader, Stat } from '../components/ui'
-import { CourseStatsTable, MiniCard, ResultsBar, SectionCard, StatsFilters, vsParTone } from '../components/stats'
+import { Button, ButtonLink, EmptyState, PageHeader } from '../components/ui'
+import {
+  ChartPending,
+  CourseStatsTable,
+  MiniCard,
+  ResultsBar,
+  ScoreKpiRow,
+  SectionCard,
+  StatsFilters,
+  vsParTone,
+} from '../components/stats'
 import ScoreChart from '../components/charts/ScoreChart'
 import SeasonChart from '../components/charts/SeasonChart'
 import {
+  availableFormats,
   byParType,
   courseStats,
   defaultSeason,
+  formatKpis,
   frontVsBack,
   happyPlace,
+  hasPuttData,
   holeResultDistribution,
   kpis,
+  MIN_ROUNDS_FOR_CHART,
   nemesisCourse,
   nemesisHole,
   putting,
+  resolveFormat,
   scoreSeries,
   seasonComparison,
   seasons,
@@ -36,6 +50,7 @@ export function Stats() {
   const years = useMemo(() => (data ? seasons(data.rounds) : []), [data])
   const season = params.get('saison') ?? (data ? String(defaultSeason(data.rounds)) : ALL)
   const courseId = params.get('parcours') ?? ''
+  const requestedFormat = params.get('format')
 
   const view = useMemo(() => {
     if (!data) return null
@@ -43,11 +58,17 @@ export function Stats() {
     const filtered = courseId ? bySeason.filter((r) => r.courseId === courseId) : bySeason
     // Badges calculés sur tous les parcours de la saison, pour rester stables quand on filtre un parcours.
     const allCourseRows = courseStats(bySeason, data.courses)
+    // Format : celui de l'URL s'il a des parties, sinon celui qui en a le plus (égalité ⇒ 18).
+    const format = resolveFormat(filtered, requestedFormat)
     return {
       filtered,
+      format,
+      formats: availableFormats(filtered),
       k: kpis(filtered),
-      series: scoreSeries(filtered),
-      bySeasons: seasonComparison(filtered),
+      fk: formatKpis(filtered, format),
+      series: scoreSeries(filtered, format),
+      bySeasons: seasonComparison(filtered, format),
+      hasPutts: hasPuttData(filtered),
       dist: holeResultDistribution(filtered),
       parTypes: byParType(filtered),
       halves: frontVsBack(filtered),
@@ -57,7 +78,7 @@ export function Stats() {
       happy: happyPlace(allCourseRows),
       nemesis: nemesisCourse(allCourseRows),
     }
-  }, [data, season, courseId])
+  }, [data, season, courseId, requestedFormat])
 
   if (!data || !view) return <p className="text-ink-2">{t.common.loading}</p>
 
@@ -96,10 +117,13 @@ export function Stats() {
       courses={usedCourses}
       courseId={courseId}
       onCourse={(v) => setFilter('parcours', v)}
+      formats={view.formats}
+      format={view.format}
+      onFormat={(f) => setFilter('format', f)}
     />
   )
 
-  const { k, dist, halves, putts } = view
+  const { k, fk, format, dist, halves, putts } = view
 
   if (view.filtered.length === 0)
     return (
@@ -111,7 +135,14 @@ export function Stats() {
           title={t.stats.emptyFilteredTitle}
           text={t.stats.emptyFilteredText}
           action={
-            <Button variant="primary" onClick={() => setParams(new URLSearchParams({ saison: ALL }), { replace: true })}>
+            <Button
+              variant="primary"
+              onClick={() =>
+                setParams(new URLSearchParams({ saison: ALL }), {
+                  replace: true,
+                })
+              }
+            >
               {t.stats.resetFilters}
             </Button>
           }
@@ -119,7 +150,6 @@ export function Stats() {
       </>
     )
 
-  const show9 = k.rounds9 > 0
   const hasHoleData = dist.total > 0
   const halvesDiff =
     halves.aller.avgVsPar !== null && halves.retour.avgVsPar !== null
@@ -133,27 +163,21 @@ export function Stats() {
 
       <div className="flex flex-col gap-6">
         {/* KPI */}
-        <div className={`grid gap-4 sm:grid-cols-2 ${show9 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
-          <Stat label={t.stats.kpiRounds} value={k.roundsPlayed} hint={t.stats.kpiHoles(k.holesPlayed)} />
-          <Stat label={t.stats.kpiAvg18} value={formatDecimal(k.avg18)} hint={t.stats.avg18Note} />
-          <Stat label={t.stats.kpiBest18} value={k.best18 ?? t.stats.none} />
-          {show9 && <Stat label={t.stats.kpiAvg9} value={formatDecimal(k.avg9)} />}
-          {show9 && <Stat label={t.stats.kpiBest9} value={k.best9 ?? t.stats.none} />}
-          <Stat label={t.stats.kpiPutts} value={formatDecimal(k.avgPutts18)} hint={t.stats.puttsNote} />
-        </div>
+        {/* KPI : 4 tuiles, une rangée sur grand écran */}
+        <ScoreKpiRow roundsPlayed={k.roundsPlayed} holesPlayed={k.holesPlayed} k={fk} />
 
         {/* Évolution */}
-        <SectionCard title={t.stats.evolutionTitle} subtitle={t.stats.evolutionSubtitle}>
-          {view.series.length ? (
+        <SectionCard title={t.stats.evolutionTitle} subtitle={t.stats.evolutionSubtitleFor(format)}>
+          {view.series.length >= MIN_ROUNDS_FOR_CHART ? (
             <ScoreChart data={view.series} />
           ) : (
-            <p className="text-ink-2">{t.stats.evolutionEmpty}</p>
+            <ChartPending count={view.series.length} />
           )}
         </SectionCard>
 
         {/* Saison par saison */}
-        {season === ALL && view.bySeasons.filter((s) => s.avg18 !== null).length >= 2 && (
-          <SectionCard title={t.stats.seasonsTitle} subtitle={t.stats.seasonsSubtitle}>
+        {season === ALL && view.bySeasons.filter((s) => s.avg !== null).length >= 2 && (
+          <SectionCard title={t.stats.seasonsTitle} subtitle={t.stats.seasonsSubtitle(format)}>
             <SeasonChart data={view.bySeasons} />
           </SectionCard>
         )}
@@ -166,69 +190,102 @@ export function Stats() {
           {hasHoleData ? <ResultsBar dist={dist} /> : <p className="text-ink-2">{t.stats.noHoleData}</p>}
         </SectionCard>
 
-        {hasHoleData && (
+        {(hasHoleData || view.hasPutts) && (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MiniCard
-              title={t.stats.parTypeTitle}
-              icon="flag"
-              rows={view.parTypes.map((p) => ({
-                label: t.stats.parTypeLabel(p.par),
-                value: formatVsParDecimal(p.avgVsPar),
-                valueClass: vsParTone(p.avgVsPar),
-              }))}
-              footer={t.stats.perHole}
-            />
-            <MiniCard
-              title={t.stats.frontBackTitle}
-              icon="rounds"
-              rows={[
-                { label: t.stats.front, value: formatVsParDecimal(halves.aller.avgVsPar), valueClass: vsParTone(halves.aller.avgVsPar) },
-                { label: t.stats.back, value: formatVsParDecimal(halves.retour.avgVsPar), valueClass: vsParTone(halves.retour.avgVsPar) },
-              ]}
-              footer={
-                halvesDiff === null
-                  ? t.stats.perHole
-                  : Math.abs(halvesDiff) < 0.05
-                    ? t.stats.sameHalves
-                    : halvesDiff > 0
-                      ? t.stats.frontBetter
-                      : t.stats.backBetter
-              }
-            />
-            <MiniCard
-              title={t.stats.puttingTitle}
-              icon="flag"
-              rows={
-                putts.holes
-                  ? [
-                      { label: t.stats.puttsPerHole, value: formatDecimal(putts.avgPerHole, 2) },
-                      { label: t.stats.onePutt, value: formatPct(putts.onePuttPct) },
-                      { label: t.stats.threePutts, value: putts.threePuttPlus },
-                    ]
-                  : []
-              }
-              footer={putts.holes ? undefined : t.stats.noPuttData}
-            />
-            <MiniCard
-              title={t.stats.nemesisHoleTitle}
-              icon="alert"
-              rows={
-                view.nHole
-                  ? [
-                      {
-                        label: t.stats.nemesisHoleText(view.nHole.courseName, view.nHole.hole),
-                        value: formatVsParDecimal(view.nHole.avgVsPar),
-                        valueClass: vsParTone(view.nHole.avgVsPar),
-                      },
-                    ]
-                  : []
-              }
-              footer={
-                view.nHole
-                  ? t.stats.nemesisHoleDetail(formatDecimal(view.nHole.avgScore), view.nHole.par)
-                  : t.stats.nemesisHoleNone
-              }
-            />
+            {hasHoleData && (
+              <MiniCard
+                title={t.stats.parTypeTitle}
+                icon="flag"
+                rows={view.parTypes.map((p) => ({
+                  label: t.stats.parTypeLabel(p.par),
+                  value: formatVsParDecimal(p.avgVsPar),
+                  valueClass: vsParTone(p.avgVsPar),
+                }))}
+                footer={t.stats.perHole}
+              />
+            )}
+            {hasHoleData && (
+              <MiniCard
+                title={t.stats.frontBackTitle}
+                icon="rounds"
+                rows={[
+                  {
+                    label: t.stats.front,
+                    value: formatVsParDecimal(halves.aller.avgVsPar),
+                    valueClass: vsParTone(halves.aller.avgVsPar),
+                  },
+                  {
+                    label: t.stats.back,
+                    value: formatVsParDecimal(halves.retour.avgVsPar),
+                    valueClass: vsParTone(halves.retour.avgVsPar),
+                  },
+                ]}
+                footer={
+                  halvesDiff === null
+                    ? t.stats.perHole
+                    : Math.abs(halvesDiff) < 0.05
+                      ? t.stats.sameHalves
+                      : halvesDiff > 0
+                        ? t.stats.frontBetter
+                        : t.stats.backBetter
+                }
+              />
+            )}
+            {view.hasPutts && (
+              <MiniCard
+                title={t.stats.puttingTitle}
+                icon="flag"
+                rows={[
+                  ...(fk.avgPutts !== null
+                    ? [
+                        {
+                          label: t.stats.puttsPerRound,
+                          value: formatDecimal(fk.avgPutts),
+                        },
+                      ]
+                    : []),
+                  ...(putts.holes
+                    ? [
+                        {
+                          label: t.stats.puttsPerHole,
+                          value: formatDecimal(putts.avgPerHole, 2),
+                        },
+                        {
+                          label: t.stats.onePutt,
+                          value: formatPct(putts.onePuttPct),
+                        },
+                        {
+                          label: t.stats.threePutts,
+                          value: putts.threePuttPlus,
+                        },
+                      ]
+                    : []),
+                ]}
+                footer={fk.avgPutts === null && !putts.holes ? t.stats.noPuttData : undefined}
+              />
+            )}
+            {hasHoleData && (
+              <MiniCard
+                title={t.stats.nemesisHoleTitle}
+                icon="alert"
+                rows={
+                  view.nHole
+                    ? [
+                        {
+                          label: t.stats.nemesisHoleText(view.nHole.courseName, view.nHole.hole),
+                          value: formatVsParDecimal(view.nHole.avgVsPar),
+                          valueClass: vsParTone(view.nHole.avgVsPar),
+                        },
+                      ]
+                    : []
+                }
+                footer={
+                  view.nHole
+                    ? t.stats.nemesisHoleDetail(formatDecimal(view.nHole.avgScore), view.nHole.par)
+                    : t.stats.nemesisHoleNone
+                }
+              />
+            )}
           </div>
         )}
 

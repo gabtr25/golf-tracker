@@ -204,7 +204,7 @@ export function Stat({
   value,
   hint,
 }: {
-  label: string
+  label: ReactNode
   value: ReactNode
   hint?: ReactNode
 }) {

@@ -23,9 +23,9 @@ function SeasonTooltip({ active, payload }: TooltipContentProps<number, string>)
     <div className="rounded-xl border border-line bg-white px-4 py-3 text-[0.95rem] shadow-lg">
       <div className="font-display text-lg font-bold">{r.year}</div>
       <div>
-        {t.stats.kpiAvg18} : <strong>{formatDecimal(r.avg18)}</strong> ({formatVsParDecimal(r.avgVsPar)})
+        {t.stats.kpiAvg} : <strong>{formatDecimal(r.avg)}</strong> ({formatVsParDecimal(r.avgVsPar)})
       </div>
-      {r.best18 !== null && <div className="text-ink-2">{t.stats.seasonBest(r.best18)}</div>}
+      {r.best !== null && <div className="text-ink-2">{t.stats.seasonBest(r.best)}</div>}
       <div className="text-ink-2">{t.stats.seasonRounds(r.rounds)}</div>
     </div>
   )
@@ -33,7 +33,7 @@ function SeasonTooltip({ active, payload }: TooltipContentProps<number, string>)
 
 /** Moyenne 18 trous par saison (barres depuis zéro; les valeurs sont écrites au-dessus). */
 export default function SeasonChart({ data }: { data: SeasonRow[] }) {
-  const rows: Row[] = data.filter((d) => d.avg18 !== null).map((d) => ({ ...d, avg: d.avg18! }))
+  const rows: Row[] = data.filter((d): d is Row => d.avg !== null)
   return (
     <div className="h-64 w-full" style={{ fontFamily: CHART.font }}>
       <ResponsiveContainer width="100%" height="100%">
