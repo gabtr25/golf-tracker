@@ -28,7 +28,16 @@ function compare(a: Round, b: Round, key: SortKey): number {
 }
 
 /** Tableau des parties. `sortable` : en-têtes cliquables (page Parties). */
-export function RoundsTable({ rounds, sortable = false }: { rounds: Round[]; sortable?: boolean }) {
+export function RoundsTable({
+  rounds,
+  sortable = false,
+  hideCourse = false,
+}: {
+  rounds: Round[]
+  sortable?: boolean
+  /** Masque la colonne Parcours (page d'un parcours). Les badges passent sous la date. */
+  hideCourse?: boolean
+}) {
   const navigate = useNavigate()
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'date', dir: -1 })
 
@@ -63,12 +72,12 @@ export function RoundsTable({ rounds, sortable = false }: { rounds: Round[]; sor
   }
 
   return (
-    <div className="card overflow-x-auto">
+    <div className="card relative overflow-x-auto">
       <table className="w-full border-collapse">
         <thead className="border-b border-line bg-page/60">
           <tr>
             {header('date', t.rounds.colDate)}
-            {header('course', t.rounds.colCourse)}
+            {!hideCourse && header('course', t.rounds.colCourse)}
             {header('holes', t.rounds.colHoles)}
             {header('score', t.rounds.colScore, 'right')}
             {header('vsPar', t.rounds.colVsPar, 'right')}
@@ -95,13 +104,20 @@ export function RoundsTable({ rounds, sortable = false }: { rounds: Round[]; sor
                   >
                     {formatDate(r.date)}
                   </a>
+                  {hideCourse && (
+                    <div className="mt-1 flex flex-wrap gap-1.5 empty:hidden">
+                      <RoundBadges round={r} />
+                    </div>
+                  )}
                 </td>
-                <td className="px-4 py-3">
-                  <div className="font-medium">{r.courseNameSnapshot}</div>
-                  <div className="mt-1 flex flex-wrap gap-1.5 empty:hidden">
-                    <RoundBadges round={r} />
-                  </div>
-                </td>
+                {!hideCourse && (
+                  <td className="px-4 py-3">
+                    <div className="font-medium">{r.courseNameSnapshot}</div>
+                    <div className="mt-1 flex flex-wrap gap-1.5 empty:hidden">
+                      <RoundBadges round={r} />
+                    </div>
+                  </td>
+                )}
                 <td className="px-4 py-3 text-ink-2">{t.rounds.holesLabel[r.holesPlayed]}</td>
                 <td className="font-display px-4 py-3 text-right text-xl font-bold">{roundTotal(r) ?? '–'}</td>
                 <td className={`font-display px-4 py-3 text-right text-lg font-bold ${vsParClass(d)}`}>

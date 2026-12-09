@@ -19,7 +19,9 @@ npm run build    # version de production dans dist/
 - `src/data/demo.ts` — données de démo (dev seulement, exclues du build)
 - `src/lib/scoring.ts` — calculs de score purs (testés)
 - `src/lib/cellKeys.ts` — logique clavier de la carte (testée)
-- `src/lib/stats.ts`, `src/lib/format.ts` — KPI, dates fr-CA
+- `src/lib/stats.ts` — statistiques pures (KPI, séries, par trou, parcours), testées
+- `src/lib/format.ts` — dates et nombres fr-CA
+- `src/pages/Stats.tsx`, `src/pages/CourseStats.tsx` + `src/components/charts/` — Statistiques (Recharts, chargées à la demande)
 - `src/i18n/fr.ts` — tous les textes de l'interface
 - `src/components/`, `src/pages/` — interface React
 - `public/sw.js` — service worker (cache hors ligne, production seulement)

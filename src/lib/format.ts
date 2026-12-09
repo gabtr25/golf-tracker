@@ -25,6 +25,11 @@ export function formatDate(iso: string): string {
   })
 }
 
+/** « 14 juin 26 » (pour les axes qui couvrent plusieurs saisons) */
+export function formatDateShortYear(iso: string): string {
+  return parseIsoDate(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: '2-digit' })
+}
+
 /** « 14 juin » */
 export function formatDateShort(iso: string): string {
   return parseIsoDate(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })
@@ -60,4 +65,25 @@ export function daysBetween(fromIso: string, to = new Date()): number {
 export function formatAverage(n: number | null): string {
   if (n === null) return t.home.kpiNone
   return n.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+}
+
+/** Nombre décimal à la québécoise : « 1,4 ». */
+export function formatDecimal(n: number | null, digits = 1): string {
+  if (n === null || !Number.isFinite(n)) return t.stats.none
+  return n.toLocaleString(LOCALE, { maximumFractionDigits: digits, minimumFractionDigits: digits })
+}
+
+/** Écart au par décimal : « +0,8 », « −0,3 », « E » (arrondi à zéro). */
+export function formatVsParDecimal(n: number | null, digits = 1): string {
+  if (n === null || !Number.isFinite(n)) return t.stats.none
+  const r = Math.round(n * 10 ** digits) / 10 ** digits
+  if (r === 0) return 'E'
+  const abs = Math.abs(r).toLocaleString(LOCALE, { maximumFractionDigits: digits, minimumFractionDigits: digits })
+  return r > 0 ? `+${abs}` : `\u2212${abs}`
+}
+
+/** Pourcentage arrondi : « 12 % » (espace insécable, usage québécois). */
+export function formatPct(n: number | null): string {
+  if (n === null || !Number.isFinite(n)) return t.stats.none
+  return `${Math.round(n)}\u00a0%`
 }

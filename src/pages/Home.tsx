@@ -119,6 +119,16 @@ export function Home() {
               <Stat label={t.home.kpiAverage} value={formatAverage(kpi.average)} />
               <Stat label={t.home.kpiBest} value={kpi.best ?? t.home.kpiNone} />
             </div>
+            {rounds.length > 0 && (
+              <Link
+                to="/statistiques"
+                className="mt-3 inline-flex min-h-11 items-center gap-1.5 font-semibold text-green hover:underline"
+              >
+                <Icon name="stats" size={20} />
+                {t.home.seeStats}
+                <Icon name="chevronRight" size={20} />
+              </Link>
+            )}
           </section>
 
           {rounds.length > 0 && (

@@ -20,13 +20,16 @@ function mulberry32(seed: number) {
 const isoDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-export function buildDemoData(seed = 2026): { courses: Course[]; rounds: Round[] } {
+export function buildDemoData(seed = 146): { courses: Course[]; rounds: Round[] } {
   const rand = mulberry32(seed)
-  const gauss = () => {
-    const u = Math.max(rand(), 1e-9)
-    const v = rand()
+  // Flux séparé pour la répartition trou par trou (n'influence pas les totaux).
+  const holeRand = mulberry32(seed * 7919 + 17)
+  const gaussOf = (r: () => number) => () => {
+    const u = Math.max(r(), 1e-9)
+    const v = r()
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
   }
+  const gauss = gaussOf(rand)
   const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x))
   const pick = <T,>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)]
 
@@ -90,8 +93,8 @@ export function buildDemoData(seed = 2026): { courses: Course[]; rounds: Round[]
   ]
 
   const seasonsDef = [
-    { year: 2025, count: 21, from: 95.8, to: 94 },
-    { year: 2026, count: 21, from: 94, to: 92.2 },
+    { year: 2025, count: 21, from: 97, to: 94.8 },
+    { year: 2026, count: 21, from: 93.4, to: 91 },
   ]
 
   // Positions (index global) des cas particuliers.
@@ -114,17 +117,43 @@ export function buildDemoData(seed = 2026): { courses: Course[]; rounds: Round[]
    * Répartit `target` coups sur les trous : écart au par par trou entre −1 et +4,
    * puis ajustement trou par trou jusqu'au total exact.
    */
+  /**
+   * Écart au par d'un trou : distribution asymétrique réaliste pour ~94
+   * (oiselet 1,5 %, normale 24,5 %, boguey 43 %, double 21,5 %, triple+ 9,5 %).
+   */
+  const HOLE_DIST: [number, number][] = [
+    [-1, 0.015],
+    [0, 0.245],
+    [1, 0.43],
+    [2, 0.215],
+    [3, 0.075],
+    [4, 0.02],
+  ]
+  const sampleDiff = (shift: number) => {
+    let r = holeRand() - shift
+    for (const [d, p] of HOLE_DIST) {
+      if ((r -= p) < 0) return d
+    }
+    return 4
+  }
+
+  /**
+   * Répartit `target` coups sur les trous, puis ajuste trou par trou
+   * (écart au par entre −1 et +4) jusqu'au total exact.
+   */
   const distribute = (pars: number[], target: number, courseId: string, offset: number): number[] => {
-    const parTotal = pars.reduce((a, b) => a + b, 0)
-    const per = (target - parTotal) / pars.length
+    // Incliner la distribution vers la moyenne visée (moyenne de base ≈ +1,14 / trou;
+    // décaler le seuil de δ déplace la moyenne d'environ 5δ).
+    const targetMean = (target - pars.reduce((a, b) => a + b, 0)) / pars.length
+    const tilt = -(targetMean - 1.14) / 5
     const s = pars.map((p, i) => {
-      const bias = (p === 3 ? -0.2 : p === 5 ? 0.25 : 0) + (toughHole[courseId] === i + offset ? 0.9 : 0)
-      return p + clamp(Math.round(per + bias + gauss() * 0.7), -1, 4)
+      const shift = tilt + (p === 3 ? 0.06 : p === 5 ? -0.06 : 0) + (toughHole[courseId] === i + offset ? -0.3 : 0)
+      return p + sampleDiff(shift)
     })
     let diff = target - s.reduce((a, b) => a + b, 0)
     let guard = 0
     while (diff !== 0 && guard++ < 500) {
-      const i = Math.floor(rand() * s.length)
+      const i = Math.floor(holeRand() * s.length)
       const next = s[i] + Math.sign(diff)
       if (next - pars[i] >= -1 && next - pars[i] <= 4 && next >= 2) {
         s[i] = next

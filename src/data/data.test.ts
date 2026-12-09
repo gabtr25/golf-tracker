@@ -17,9 +17,24 @@ describe('données de démo', () => {
     expect(new Set(demo.rounds.map((r) => r.date.slice(0, 4))).size).toBe(2)
   })
 
-  it('contient des parties total seulement et écourtées', () => {
+  it('contient des parties total seulement, écourtées et de 9 trous', () => {
     expect(demo.rounds.filter((r) => r.entryMode === 'total')).toHaveLength(4)
     expect(demo.rounds.filter((r) => r.shortened)).toHaveLength(3)
+    expect(demo.rounds.filter((r) => r.holesPlayed !== '18')).toHaveLength(6)
+  })
+
+  it('cibles : moyenne ~94, record ~86, amélioration de 3–4 coups', () => {
+    const totals = (year?: string) =>
+      demo.rounds
+        .filter((r) => (!year || r.date.startsWith(year)) && is18(r) && isEligibleForAverages(r))
+        .map((r) => roundTotal(r)!)
+    const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+    expect(Math.abs(avg(totals()) - 94)).toBeLessThan(0.6)
+    expect(Math.min(...totals('2026'))).toBeGreaterThanOrEqual(85)
+    expect(Math.min(...totals('2026'))).toBeLessThanOrEqual(87)
+    const gain = avg(totals('2025')) - avg(totals('2026'))
+    expect(gain).toBeGreaterThan(3)
+    expect(gain).toBeLessThan(4)
   })
 
   it('moyenne réaliste autour de 95 et amélioration', () => {
