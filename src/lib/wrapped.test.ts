@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Course, Round } from '../data/db'
-import { buildDemoData } from '../data/demo'
+import { buildDemoData, DEMO_TEST_ANCHOR } from '../data/demo'
 import { buildWrapped, inWrappedWindow, wrappedCardSeason, wrappedSeasons, wrappedSlides } from './wrapped'
 
 const P18 = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 4, 5, 4, 4, 3, 4, 5]
@@ -103,14 +103,14 @@ describe('buildWrapped', () => {
   })
 
   it('jamais de partenaires dans les données', () => {
-    const { rounds, courses } = buildDemoData()
+    const { rounds, courses } = buildDemoData({ anchor: DEMO_TEST_ANCHOR })
     for (const y of wrappedSeasons(rounds)) {
       expect(JSON.stringify(buildWrapped(rounds, courses, y))).not.toMatch(/Louise|Denise|Jacques|Francine|Michel|Sylvie|partner/i)
     }
   })
 
   it('données de démo : toutes les diapositives de 2026', () => {
-    const { rounds, courses } = buildDemoData()
+    const { rounds, courses } = buildDemoData({ anchor: DEMO_TEST_ANCHOR })
     expect(wrappedSeasons(rounds)).toEqual([2026, 2025])
     const w = buildWrapped(rounds, courses, 2026)
     expect(wrappedSlides(w)).toEqual(['intro', 'volume', 'score', 'holes', 'courses', 'rhythm', 'badges', 'outro'])

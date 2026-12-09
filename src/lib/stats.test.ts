@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Course, Round } from '../data/db'
-import { buildDemoData } from '../data/demo'
+import { buildDemoData, DEMO_TEST_ANCHOR } from '../data/demo'
 import {
   byParType,
   courseHoleStats,
@@ -255,7 +255,7 @@ describe('parcours', () => {
 })
 
 describe('filtres et données de démo', () => {
-  const demo = buildDemoData()
+  const demo = buildDemoData({ anchor: DEMO_TEST_ANCHOR })
 
   it('filtre qui ne donne aucune partie : tout reste propre', () => {
     const none = demo.rounds.filter((r) => r.date.startsWith('1999'))

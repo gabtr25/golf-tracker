@@ -1,7 +1,14 @@
 /**
  * Données de démonstration (développement seulement).
  * Golfeuse d'environ 94 de moyenne (écart-type ~4) qui s'améliore de 3–4 coups
- * sur deux saisons. Génération déterministe (graine fixe).
+ * sur deux saisons.
+ *
+ * Génération entièrement déterministe : même graine + même date d'ancrage ⇒ mêmes données,
+ * quels que soient l'horloge, le fuseau horaire ou la version de Node.
+ * - aucune lecture de l'horloge (pas de Date.now() ni de new Date() sans argument) ;
+ * - calculs de dates en UTC seulement ;
+ * - aucun tri avec comparateur aléatoire (le nombre d'appels dépend du moteur JS) ;
+ * - flux aléatoires séparés : partenaires, météo, putts… ne déplacent jamais les scores.
  */
 import type { Course, HolesPlayed, Round, Weather } from './db'
 import { parsForHoles } from '../lib/scoring'
@@ -17,23 +24,57 @@ function mulberry32(seed: number) {
   }
 }
 
-const isoDate = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+/** 'AAAA-MM-JJ' à partir d'un horodatage, en UTC (indépendant du fuseau). */
+const isoDateUtc = (ts: number) => {
+  const d = new Date(ts)
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`
+}
 
-export function buildDemoData(seed = 146): { courses: Course[]; rounds: Round[] } {
+/** Graine par défaut (choisie pour les cibles : moyenne ~94, record ~86, gain 3–4 coups). */
+export const DEMO_SEED = 1217
+/** Date d'ancrage fixe utilisée par les tests. */
+export const DEMO_TEST_ANCHOR = '2026-12-08'
+
+/**
+ * Dernière saison terminée à la date d'ancrage : la saison de démo se termine le 12 octobre,
+ * donc à partir du 15 octobre c'est l'année de l'ancrage, sinon l'année précédente.
+ */
+export function lastDemoSeason(anchor: string): number {
+  const [y, m, d] = anchor.slice(0, 10).split('-').map(Number)
+  return m * 100 + d >= 1015 ? y : y - 1
+}
+
+/** Mélange de Fisher–Yates : exactement n − 1 tirages, quel que soit le moteur JS. */
+function shuffle<T>(xs: readonly T[], r: () => number): T[] {
+  const a = [...xs]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+export function buildDemoData({ anchor, seed = DEMO_SEED }: { anchor: string; seed?: number }): {
+  courses: Course[]
+  rounds: Round[]
+} {
+  const lastSeason = lastDemoSeason(anchor)
   const rand = mulberry32(seed)
   // Flux séparé pour la répartition trou par trou (n'influence pas les totaux).
   const holeRand = mulberry32(seed * 7919 + 17)
+  // Flux séparé pour les détails (putts, partenaires, météo, humeur, notes) : sans effet sur les scores.
+  const extraRand = mulberry32(seed * 104729 + 31)
   const gaussOf = (r: () => number) => () => {
     const u = Math.max(r(), 1e-9)
     const v = r()
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
   }
   const gauss = gaussOf(rand)
+  const extraGauss = gaussOf(extraRand)
   const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x))
-  const pick = <T,>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)]
+  const pick = <T,>(xs: readonly T[]) => xs[Math.floor(extraRand() * xs.length)]
 
-  const created = '2025-04-20T12:00:00.000Z'
+  const created = `${lastSeason - 1}-04-20T12:00:00.000Z`
   const courses: Course[] = [
     {
       id: 'demo-lac',
@@ -93,8 +134,8 @@ export function buildDemoData(seed = 146): { courses: Course[]; rounds: Round[] 
   ]
 
   const seasonsDef = [
-    { year: 2025, count: 21, from: 97, to: 94.8 },
-    { year: 2026, count: 21, from: 93.4, to: 91 },
+    { year: lastSeason - 1, count: 21, from: 97, to: 94.8 },
+    { year: lastSeason, count: 21, from: 93.4, to: 91 },
   ]
 
   // Positions (index global) des cas particuliers.
@@ -166,13 +207,13 @@ export function buildDemoData(seed = 146): { courses: Course[]; rounds: Round[] 
   const rounds: Round[] = []
   let g = 0
   for (const season of seasonsDef) {
-    const start = new Date(season.year, 4, 10).getTime()
-    const end = new Date(season.year, 9, 12).getTime()
+    const start = Date.UTC(season.year, 4, 10, 12)
+    const end = Date.UTC(season.year, 9, 12, 12)
     for (let i = 0; i < season.count; i++, g++) {
       const progress = i / (season.count - 1)
       const trend = season.from + (season.to - season.from) * progress
       const ts = start + ((end - start) * (i + 0.2 + rand() * 0.6)) / season.count
-      const date = isoDate(new Date(ts))
+      const date = isoDateUtc(ts)
 
       // Parcours et trous joués
       let holes: HolesPlayed = '18'
@@ -202,9 +243,9 @@ export function buildDemoData(seed = 146): { courses: Course[]; rounds: Round[] 
 
       const mode = totalOnlyIdx.has(g) ? 'total' : 'holes'
       let putts: (number | null)[] | undefined =
-        mode === 'holes' && rand() < 0.6
+        mode === 'holes' && extraRand() < 0.6
           ? scores.map((sc) => {
-              const r = rand()
+              const r = extraRand()
               const pt = r < 0.15 ? 1 : r < 0.85 ? 2 : 3
               return sc === null ? null : Math.min(pt, sc - 1)
             })
@@ -218,8 +259,8 @@ export function buildDemoData(seed = 146): { courses: Course[]; rounds: Round[] 
         }
       }
 
-      const nPartners = rand() < 0.2 ? 0 : 1 + Math.floor(rand() * 3)
-      const partners = [...partnersPool].sort(() => rand() - 0.5).slice(0, nPartners)
+      const nPartners = extraRand() < 0.2 ? 0 : 1 + Math.floor(extraRand() * 3)
+      const partners = shuffle(partnersPool, extraRand).slice(0, nPartners)
       const createdAt = new Date(ts + 6 * 3600_000).toISOString()
 
       const round: Round = {
@@ -237,14 +278,14 @@ export function buildDemoData(seed = 146): { courses: Course[]; rounds: Round[] 
         updatedAt: createdAt,
       }
       if (partners.length) round.partners = partners
-      if (rand() < 0.75) round.weather = cut !== undefined ? 'pluie' : pick(weathers)
-      if (rand() < 0.6) round.mood = clamp(Math.round(3.4 + gauss()), 1, 5)
-      if (rand() < 0.2) round.notes = pick(notesPool)
+      if (extraRand() < 0.75) round.weather = cut !== undefined ? 'pluie' : pick(weathers)
+      if (extraRand() < 0.6) round.mood = clamp(Math.round(3.4 + extraGauss()), 1, 5)
+      if (extraRand() < 0.2) round.notes = pick(notesPool)
 
       if (mode === 'total') {
         round.totalScore = target
         round.scores = []
-        if (rand() < 0.5) round.totalPutts = Math.round(pars.length * 1.95 + gauss() * 2)
+        if (extraRand() < 0.5) round.totalPutts = Math.round(pars.length * 1.95 + extraGauss() * 2)
         putts = undefined
       }
       if (putts) round.putts = putts

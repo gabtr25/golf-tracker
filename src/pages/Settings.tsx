@@ -71,7 +71,8 @@ export function Settings() {
     const ok = await confirm({ title: t.dev.loadDemoConfirm, confirmLabel: t.dev.loadDemo, danger: true })
     if (!ok) return
     const { buildDemoData } = await import('../data/demo')
-    await repo.replaceAll(buildDemoData())
+    // Bouton de développement : la date du jour sert d'ancrage (les tests utilisent une date fixe).
+    await repo.replaceAll(buildDemoData({ anchor: todayIso() }))
     await syncSilently()
     toast(t.dev.demoLoaded)
   }

@@ -1,14 +1,14 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { validateBackup } from './backup'
-import { buildDemoData } from './demo'
+import { buildDemoData, DEMO_TEST_ANCHOR } from './demo'
 import { GolfDB } from './db'
 import { CourseInUseError, DexieRepository } from './repository'
 import { isEligibleForAverages, roundTotal, is18 } from '../lib/scoring'
 import { seasonKpis, coursesByRecentUse, knownPartners } from '../lib/stats'
 
 describe('données de démo', () => {
-  const demo = buildDemoData()
+  const demo = buildDemoData({ anchor: DEMO_TEST_ANCHOR })
 
   it('4 parcours (9 et 18 trous) et environ 40 parties sur deux saisons', () => {
     expect(demo.courses).toHaveLength(4)
@@ -127,7 +127,7 @@ describe('DexieRepository', () => {
     const backup = await repo.exportAll()
     expect(backup.rounds).toHaveLength(1)
 
-    const demo = buildDemoData()
+    const demo = buildDemoData({ anchor: DEMO_TEST_ANCHOR })
     await repo.replaceAll(demo)
     expect(await repo.listRounds()).toHaveLength(demo.rounds.length)
     expect(changes).toBeGreaterThan(5)
@@ -135,7 +135,7 @@ describe('DexieRepository', () => {
 })
 
 describe('stats', () => {
-  const { rounds } = buildDemoData()
+  const { rounds } = buildDemoData({ anchor: DEMO_TEST_ANCHOR })
   it('KPI de saison calculés à partir des données', () => {
     const k = seasonKpis(rounds, 2026)
     expect(k.rounds).toBe(rounds.filter((r) => r.date.startsWith('2026')).length)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Course, Round } from '../data/db'
-import { buildDemoData } from '../data/demo'
+import { buildDemoData, DEMO_TEST_ANCHOR } from '../data/demo'
 import { BADGE_COUNT, BADGE_DEFS, evaluateBadges, newlyUnlocked, unlockedInSeason } from './badges'
 
 const P18 = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 4, 5, 4, 4, 3, 4, 5] // 72
@@ -215,7 +215,7 @@ describe('nouveaux badges et saisons', () => {
   })
 
   it('données de démo : plusieurs badges, aucun lié aux partenaires', () => {
-    const { rounds, courses } = buildDemoData()
+    const { rounds, courses } = buildDemoData({ anchor: DEMO_TEST_ANCHOR })
     const badges = evaluateBadges(rounds, courses)
     const n = badges.filter((b) => b.unlocked).length
     expect(n).toBeGreaterThan(8)

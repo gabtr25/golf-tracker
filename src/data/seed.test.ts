@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { GolfDB } from './db'
 import { DexieRepository } from './repository'
 import { PRESET_COURSES } from './presetCourses'
-import { buildDemoData } from './demo'
+import { buildDemoData, DEMO_TEST_ANCHOR } from './demo'
 
 let n = 0
 const fresh = () => new DexieRepository(new GolfDB(`seed-test-${n++}`))
@@ -60,7 +60,7 @@ describe('parcours préchargés : ensemencement', () => {
   it('import d’une sauvegarde / démo : aucun parcours préchargé mélangé', async () => {
     const repo = fresh()
     await repo.seedPresetCourses()
-    await repo.replaceAll(buildDemoData())
+    await repo.replaceAll(buildDemoData({ anchor: DEMO_TEST_ANCHOR }))
     expect(await repo.seedPresetCourses()).toBe(0)
     const ids = (await repo.listCourses({ includeArchived: true })).map((c) => c.id)
     expect(ids).toHaveLength(4)
