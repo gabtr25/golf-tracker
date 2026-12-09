@@ -502,8 +502,8 @@ export function RoundEntry() {
 
         {/* ---------- Barre de résumé + enregistrement (collante) ---------- */}
         <div className="z-30 md:sticky md:bottom-4">
-          <div className="card flex flex-wrap items-center gap-x-8 gap-y-3 border-green/30 p-4 shadow-[0_6px_24px_rgba(20,63,40,0.12)] md:px-6">
-            <dl className="flex flex-wrap gap-x-7 gap-y-2" aria-live="polite">
+          <div className="card flex flex-wrap items-center gap-x-6 gap-y-3 border-green/30 px-4 py-3 shadow-[0_6px_24px_rgba(20,63,40,0.12)] md:px-5">
+            <dl className="flex flex-wrap gap-x-5 gap-y-2" aria-live="polite">
               <SummaryItem label={t.entry.summaryTotal} value={liveTotal ?? '–'} big />
               <SummaryItem
                 label={t.entry.summaryVsPar}
@@ -522,7 +522,7 @@ export function RoundEntry() {
                 </>
               )}
             </dl>
-            <div className="ml-auto flex flex-wrap items-center gap-3">
+            <div className="ml-auto flex flex-wrap items-center gap-2">
               {formError && (
                 <p role="alert" className="font-semibold text-danger">
                   {formError}
@@ -538,7 +538,7 @@ export function RoundEntry() {
                 ref={saveRef}
                 type="button"
                 onClick={() => save(false)}
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-yellow-dark/40 bg-yellow px-6 text-lg font-bold text-ink hover:bg-yellow-dark"
+                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-yellow-dark/40 bg-yellow px-5 text-lg font-bold text-ink transition-[background-color,transform] duration-200 hover:bg-yellow-dark active:translate-y-px"
               >
                 <Icon name="check" />
                 {t.entry.save}
