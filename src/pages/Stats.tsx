@@ -28,6 +28,7 @@ import {
   MIN_ROUNDS_FOR_CHART,
   nemesisCourse,
   nemesisHole,
+  favoriteHole,
   putting,
   resolveFormat,
   scoreSeries,
@@ -38,6 +39,9 @@ import { formatDecimal, formatPct, formatVsParDecimal, seasonOf } from '../lib/f
 import { t } from '../i18n/fr'
 
 const ALL = 'toutes'
+
+/** Colonnes de la rangée de petites cartes selon leur nombre. */
+const GRID_COLS: Record<number, string> = { 0: '', 1: '', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-2 lg:grid-cols-3' }
 
 /** Page Statistiques (chargée à la demande avec Recharts). */
 export function Stats() {
@@ -74,6 +78,7 @@ export function Stats() {
       halves: frontVsBack(filtered),
       putts: putting(filtered),
       nHole: nemesisHole(filtered, data.courses),
+      fHole: favoriteHole(filtered, data.courses),
       courseRows: courseId ? allCourseRows.filter((c) => c.courseId === courseId) : allCourseRows,
       happy: happyPlace(allCourseRows),
       nemesis: nemesisCourse(allCourseRows),
@@ -190,8 +195,9 @@ export function Stats() {
           {hasHoleData ? <ResultsBar dist={dist} /> : <p className="text-ink-2">{t.stats.noHoleData}</p>}
         </SectionCard>
 
+        {/* Petites cartes : colonnes selon le nombre de cartes (jamais de trou dans la rangée) */}
         {(hasHoleData || view.hasPutts) && (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className={`grid gap-4 ${GRID_COLS[(hasHoleData ? 2 : 0) + (view.hasPutts ? 1 : 0)]}`}>
             {hasHoleData && (
               <MiniCard
                 title={t.stats.parTypeTitle}
@@ -264,28 +270,47 @@ export function Stats() {
                 footer={fk.avgPutts === null && !putts.holes ? t.stats.noPuttData : undefined}
               />
             )}
-            {hasHoleData && (
-              <MiniCard
-                title={t.stats.nemesisHoleTitle}
-                icon="alert"
-                rows={
-                  view.nHole
-                    ? [
-                        {
-                          label: t.stats.nemesisHoleText(view.nHole.courseName, view.nHole.hole),
-                          value: formatVsParDecimal(view.nHole.avgVsPar),
-                          valueClass: vsParTone(view.nHole.avgVsPar),
-                        },
-                      ]
-                    : []
-                }
-                footer={
-                  view.nHole
-                    ? t.stats.nemesisHoleDetail(formatDecimal(view.nHole.avgScore), view.nHole.par)
-                    : t.stats.nemesisHoleNone
-                }
-              />
-            )}
+          </div>
+        )}
+
+        {/* Trou le plus coriace et trou fétiche, côte à côte (seul : toute la largeur) */}
+        {hasHoleData && (
+          <div className={`grid gap-4 ${view.fHole ? 'sm:grid-cols-2' : ''}`}>
+                <MiniCard
+                  title={t.stats.nemesisHoleTitle}
+                  icon="alert"
+                  rows={
+                    view.nHole
+                      ? [
+                          {
+                            label: t.stats.nemesisHoleText(view.nHole.courseName, view.nHole.hole),
+                            value: formatVsParDecimal(view.nHole.avgVsPar),
+                            valueClass: vsParTone(view.nHole.avgVsPar),
+                          },
+                        ]
+                      : []
+                  }
+                  footer={
+                    view.nHole
+                      ? t.stats.nemesisHoleDetail(formatDecimal(view.nHole.avgScore), view.nHole.par)
+                      : t.stats.nemesisHoleNone
+                  }
+                />
+              {view.fHole && (
+                <MiniCard
+                  title={t.stats.favoriteHoleTitle}
+                  icon="sparkle"
+                  accent="birdie"
+                  rows={[
+                    {
+                      label: t.stats.nemesisHoleText(view.fHole.courseName, view.fHole.hole),
+                      value: formatVsParDecimal(view.fHole.avgVsPar),
+                      valueClass: 'text-birdie',
+                    },
+                  ]}
+                  footer={t.stats.nemesisHoleDetail(formatDecimal(view.fHole.avgScore), view.fHole.par)}
+                />
+              )}
           </div>
         )}
 

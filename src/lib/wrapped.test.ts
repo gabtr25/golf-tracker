@@ -114,6 +114,10 @@ describe('buildWrapped', () => {
     expect(wrappedSeasons(rounds)).toEqual([2026, 2025])
     const w = buildWrapped(rounds, courses, 2026)
     expect(wrappedSlides(w)).toEqual(['intro', 'volume', 'score', 'holes', 'courses', 'rhythm', 'badges', 'outro'])
+    // Trou fétiche de la saison : qualifié (≥ 3 essais) et différent du trou maudit
+    expect(w.courses?.favorite).not.toBeNull()
+    expect(w.courses?.favorite).not.toEqual(w.courses?.cursed)
+    expect(w.courses!.favorite!.avgVsPar).toBeLessThan(w.courses!.cursed!.avgVsPar)
     expect(w.score!.delta!).toBeLessThan(0)
     expect(JSON.stringify(w)).not.toMatch(/NaN|null,"best18":null/)
   })

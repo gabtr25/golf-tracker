@@ -206,11 +206,23 @@ function SummaryPanel({
             {w.courses.cursed && (
               <Row
                 label={s.cursed}
-                value={s.cursedDetail(
+                value={s.holeLine(
                   w.courses.cursed.hole,
                   w.courses.cursed.courseName,
                   formatDecimal(w.courses.cursed.avgScore),
                   w.courses.cursed.par,
+                )}
+                text
+              />
+            )}
+            {w.courses.favorite && (
+              <Row
+                label={s.favorite}
+                value={s.holeLine(
+                  w.courses.favorite.hole,
+                  w.courses.favorite.courseName,
+                  formatDecimal(w.courses.favorite.avgScore),
+                  w.courses.favorite.par,
                 )}
                 text
               />

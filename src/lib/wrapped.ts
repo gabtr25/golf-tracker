@@ -13,6 +13,7 @@ import {
   kpis,
   nemesisCourse,
   nemesisHole,
+  favoriteHole,
   type CourseStatsRow,
   type NemesisHole,
 } from './stats'
@@ -42,7 +43,13 @@ export interface WrappedData {
     bestParStreak: number
     mostPars: { roundId: string; date: string; courseName: string; pars: number } | null
   } | null
-  courses: { happy: CourseStatsRow | null; nemesis: CourseStatsRow | null; cursed: NemesisHole | null } | null
+  courses: {
+    happy: CourseStatsRow | null
+    nemesis: CourseStatsRow | null
+    cursed: NemesisHole | null
+    /** Trou fétiche de la saison (jamais le même que le trou maudit). */
+    favorite: NemesisHole | null
+  } | null
   rhythm: {
     busiestMonth: { month: number; rounds: number } | null
     longestGapDays: number | null
@@ -141,7 +148,8 @@ export function buildWrapped(allRounds: Round[], courses: Course[], year: number
   const happy = happyPlace(rows)
   const nemesis = nemesisCourse(rows)
   const cursed = nemesisHole(rounds, courses)
-  const coursesData = happy || nemesis || cursed ? { happy, nemesis, cursed } : null
+  const favorite = favoriteHole(rounds, courses)
+  const coursesData = happy || nemesis || cursed ? { happy, nemesis, cursed, favorite } : null
 
   /* Rythme */
   let rhythm: WrappedData['rhythm'] = null

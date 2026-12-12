@@ -279,16 +279,26 @@ export function MiniCard({
   icon,
   rows,
   footer,
+  accent,
 }: {
   title: string
   icon?: Parameters<typeof Icon>[0]['name']
+  /** Accent positif (bleu oiselet) : bordure et pastille d'icône. */
+  accent?: 'birdie'
   rows: { label: string; value: ReactNode; valueClass?: string }[]
   footer?: ReactNode
 }) {
   return (
-    <section className="card flex flex-col p-5">
+    <section className={`card flex flex-col p-5 ${accent === 'birdie' ? 'border-birdie/45 bg-birdie-bg/35' : ''}`}>
       <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
-        {icon && <Icon name={icon} size={20} className="text-green" />}
+        {icon &&
+          (accent === 'birdie' ? (
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-birdie-bg text-birdie">
+              <Icon name={icon} size={18} />
+            </span>
+          ) : (
+            <Icon name={icon} size={20} className="text-green" />
+          ))}
         {title}
       </h3>
       <dl className="flex flex-col gap-2">

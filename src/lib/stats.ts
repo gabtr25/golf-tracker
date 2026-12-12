@@ -455,17 +455,48 @@ export interface NemesisHole {
   avgVsPar: number
 }
 
-/** Le trou le plus coûteux (écart au par moyen), tous parcours confondus, ≥ 3 essais. */
-export function nemesisHole(rounds: Round[], courses: Course[]): NemesisHole | null {
-  let worst: NemesisHole | null = null
+/** Trous qualifiés (≥ 3 essais, cartes de pointage), tous parcours confondus, avec leur nombre d'essais. */
+function qualifiedHoles(rounds: Round[], courses: Course[]): (NemesisHole & { attempts: number })[] {
+  const out: (NemesisHole & { attempts: number })[] = []
   for (const c of courses) {
     for (const h of courseHoleStats(rounds, c)) {
       if (h.attempts < MIN_ATTEMPTS_FOR_HOLE || h.avgVsPar === null || h.avgScore === null) continue
-      if (!worst || h.avgVsPar > worst.avgVsPar)
-        worst = { courseId: c.id, courseName: c.name, hole: h.hole, avgScore: h.avgScore, par: h.par, avgVsPar: h.avgVsPar }
+      out.push({ courseId: c.id, courseName: c.name, hole: h.hole, avgScore: h.avgScore, par: h.par, avgVsPar: h.avgVsPar, attempts: h.attempts })
     }
   }
-  return worst
+  return out
+}
+
+const strip = ({ attempts: _attempts, ...h }: NemesisHole & { attempts: number }): NemesisHole => h
+const EPS = 1e-9
+
+/** Le trou le plus coûteux (écart au par moyen), tous parcours confondus, ≥ 3 essais. */
+export function nemesisHole(rounds: Round[], courses: Course[]): NemesisHole | null {
+  let worst: (NemesisHole & { attempts: number }) | null = null
+  for (const h of qualifiedHoles(rounds, courses)) if (!worst || h.avgVsPar > worst.avgVsPar) worst = h
+  return worst && strip(worst)
+}
+
+/**
+ * « Trou fétiche » : le plus petit écart au par moyen (≥ 3 essais).
+ * Égalité : plus d'essais, puis meilleure moyenne de coups, puis nom du parcours.
+ * Jamais le même trou que la némésis : avec un seul trou qualifié, il reste la némésis et ceci vaut null.
+ */
+export function favoriteHole(rounds: Round[], courses: Course[]): NemesisHole | null {
+  const q = qualifiedHoles(rounds, courses)
+  if (q.length < 2) return null
+  const nem = nemesisHole(rounds, courses)
+  const sorted = q
+    .filter((h) => !(nem && h.courseId === nem.courseId && h.hole === nem.hole))
+    .sort(
+      (a, b) =>
+        (Math.abs(a.avgVsPar - b.avgVsPar) > EPS ? a.avgVsPar - b.avgVsPar : 0) ||
+        b.attempts - a.attempts ||
+        (Math.abs(a.avgScore - b.avgScore) > EPS ? a.avgScore - b.avgScore : 0) ||
+        a.courseName.localeCompare(b.courseName, 'fr-CA') ||
+        a.hole - b.hole,
+    )
+  return sorted.length ? strip(sorted[0]) : null
 }
 
 /* ------------------------------------------------------------------ */

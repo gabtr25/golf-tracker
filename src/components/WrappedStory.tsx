@@ -238,7 +238,15 @@ function Slide({
               <div>
                 <p className="text-lg text-white/75">{s.cursed}</p>
                 <p className="text-xl font-semibold text-white md:text-2xl">
-                  {s.cursedDetail(c.cursed.hole, c.cursed.courseName, formatDecimal(c.cursed.avgScore), c.cursed.par)}
+                  {s.holeLine(c.cursed.hole, c.cursed.courseName, formatDecimal(c.cursed.avgScore), c.cursed.par)}
+                </p>
+              </div>
+            )}
+            {c.favorite && (
+              <div>
+                <p className="text-lg text-white/75">{s.favorite}</p>
+                <p className="text-xl font-semibold text-white md:text-2xl">
+                  {s.holeLine(c.favorite.hole, c.favorite.courseName, formatDecimal(c.favorite.avgScore), c.favorite.par)}
                 </p>
               </div>
             )}

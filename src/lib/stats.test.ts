@@ -17,6 +17,7 @@ import {
   resolveFormat,
   nemesisCourse,
   nemesisHole,
+  favoriteHole,
   putting,
   scoreSeries,
   seasonComparison,
@@ -314,6 +315,86 @@ describe('parcours', () => {
     expect(holes[17]).toEqual({ hole: 18, par: 5, attempts: 3, avgScore: 6, avgVsPar: 1, best: 5 })
     const nh = nemesisHole(rounds, [courseA, courseB, courseN])
     expect(nh).toMatchObject({ courseId: 'A', hole: 18, par: 5, avgScore: 6 })
+  })
+
+  describe('trou fétiche', () => {
+    // Trois cartes sur Alpha : écart au par par trou (trou 1 → index 0)
+    const three = (over: number[] | number, date = '2026-06') =>
+      [1, 2, 3].map((d) => card(courseA, `${date}-0${d}`, over))
+    const base = Array(18).fill(1)
+
+    it('cas de base : plus petit écart au par, jamais la némésis', () => {
+      const over = [...base]
+      over[3] = -1 // trou 4 : oiselet chaque fois
+      over[17] = 3 // trou 18 : némésis
+      const rs = three(over)
+      expect(favoriteHole(rs, [courseA])).toMatchObject({ courseId: 'A', hole: 4, par: 5, avgScore: 4, avgVsPar: -1 })
+      expect(nemesisHole(rs, [courseA])?.hole).toBe(18)
+    })
+
+    it('égalités : plus d’essais, puis meilleure moyenne de coups, puis nom du parcours', () => {
+      // Plus d'essais : trou 2 (4 essais) bat trou 1 (3 essais) à écart égal
+      const over = [...base]
+      over[0] = 0
+      over[1] = 0
+      over[17] = 3
+      // 4e partie écourtée : seulement le trou 2, à la normale
+      const fourth = card(courseA, '2026-06-04', 0, { shortened: true, scores: P18.map((p, i) => (i === 1 ? p : null)) })
+      const rsAttempts = [...three(over), fourth]
+      // trou 1 : 3 essais à 0 ; trou 2 : 4 essais à 0 ⇒ trou 2
+      expect(courseHoleStats(rsAttempts, courseA)[0].avgVsPar).toBe(0)
+      expect(courseHoleStats(rsAttempts, courseA)[1]).toMatchObject({ attempts: 4, avgVsPar: 0 })
+      expect(favoriteHole(rsAttempts, [courseA])?.hole).toBe(2)
+
+      // Moyenne de coups : trou 3 (par 3) et trou 1 (par 4) à la normale ⇒ trou 3 (3 coups)
+      const o2 = [...base]
+      o2[0] = 0
+      o2[2] = 0
+      o2[17] = 3
+      expect(favoriteHole(three(o2), [courseA])?.hole).toBe(3)
+
+      // Nom du parcours : même trou, mêmes scores sur Alpha et Bêta ⇒ Alpha
+      const o3 = [...base]
+      o3[0] = -1
+      o3[17] = 3
+      const rsB = [1, 2, 3].map((d) => card(courseB, `2026-07-0${d}`, o3))
+      expect(favoriteHole([...rsB, ...three(o3)], [courseB, courseA])).toMatchObject({ courseId: 'A', hole: 1 })
+    })
+
+    it('moins de 3 essais : exclu', () => {
+      const over = [...base]
+      over[3] = -1
+      const two = [1, 2].map((d) => card(courseA, `2026-06-0${d}`, over))
+      expect(favoriteHole(two, [courseA])).toBeNull()
+      // Trou 4 génial deux fois seulement, puis non joué (partie écourtée) : il n'est pas retenu
+      const short = card(courseA, '2026-06-03', 1, { shortened: true, scores: [...P18.slice(0, 3).map((p) => p + 1), ...Array(15).fill(null)] })
+      const fav = favoriteHole([...two, short], [courseA])
+      expect(fav).not.toBeNull()
+      expect(fav?.hole).not.toBe(4)
+    })
+
+    it('un seul trou qualifié : némésis seulement', () => {
+      const one = [1, 2, 3].map((d) =>
+        card(courseN, `2026-06-0${d}`, 0, { scores: [P9[0] - 1, ...Array(8).fill(null)], shortened: true }),
+      )
+      expect(nemesisHole(one, [courseN])?.hole).toBe(1)
+      expect(favoriteHole(one, [courseN])).toBeNull()
+      expect(favoriteHole([], [courseA])).toBeNull()
+    })
+
+    it('respecte les filtres reçus (saison, parcours)', () => {
+      const good = [...base]
+      good[3] = -1
+      good[17] = 3
+      const other = [...base]
+      other[6] = -1
+      other[17] = 3
+      const rs = [...three(good, '2025-06'), ...three(other, '2026-06')]
+      expect(favoriteHole(rs.filter((r) => r.date.startsWith('2025')), [courseA])?.hole).toBe(4)
+      expect(favoriteHole(rs.filter((r) => r.date.startsWith('2026')), [courseA])?.hole).toBe(7)
+      // Les parties « total » ne comptent pas
+      expect(favoriteHole([total(courseA, '2026-05-01', 80), total(courseA, '2026-05-02', 80), total(courseA, '2026-05-03', 80)], [courseA])).toBeNull()
+    })
   })
 
   it('trou némésis : ignoré sous 3 essais', () => {
